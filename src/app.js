@@ -42,7 +42,8 @@
     ls(KEY+'gearadd',JSON.stringify(S.gearAdd||{})); ls(KEY+'gearrm',JSON.stringify(S.gearRemoved||{}));
     ls(KEY+'gearov',JSON.stringify(S.gearOverride||{}));
     ls(KEY+'paceov',JSON.stringify(S.paceOv||{}));
-    ls(KEY+'fuelov',JSON.stringify(S.fuelOv||{})); }
+    ls(KEY+'fuelov',JSON.stringify(S.fuelOv||{}));
+    ls(KEY+'strat',JSON.stringify(S.strat||null)); ls(KEY+'goalfin',JSON.stringify(S.goalFin||null)); ls(KEY+'legadj',JSON.stringify(S.legAdj||null)); }
 
   var fT = new Intl.DateTimeFormat('en-US',{timeZone:RACE.tz,hour:'numeric',minute:'2-digit'});
   var fD = new Intl.DateTimeFormat('en-US',{timeZone:RACE.tz,weekday:'short'});
@@ -1219,10 +1220,11 @@
       (busts?'<div class="callout w" style="margin-top:12px"><b>'+busts+
         (busts===1?' stop is':' stops are')+' past the cutoff.</b> Marked in red below.</div>':'')+
       '<div class="btn-row" style="margin-top:14px">'+
-        '<button class="btn'+(ed?'':' tint')+'" id="planEdit">'+(ed?'Done editing':'Edit the plan')+'</button>'+
+        '<button class="btn'+(ed?'':' tint')+'" id="planEdit">'+(ed?'Done editing':'Edit fuel and notes')+'</button>'+
         '<button class="btn tint" id="planPrint">Print / save as PDF</button>'+
       '</div>'+
-      (ed?'<div class="fld" style="margin-top:14px"><label>Target finish</label>'+
+      (canPlan()?'<button class="btn" id="planOpen" style="margin-top:10px">Plan your race</button>':'')+
+      (false?'<div class="fld" style="margin-top:14px"><label>Target finish</label>'+
         '<div class="goalFins">'+PLANS.filter(function(p){ return GOALKS.indexOf(p.k)>=0; })
           .map(function(p){
             return '<label class="gf'+(p.k===S.plan?' on':'')+'"><span>'+p.name+'</span>'+
@@ -1252,10 +1254,7 @@
         '<div class="goalRow'+(ed?' ed':'')+'">'+GOALKS.map(function(k){
           var gm=GM[k], gl=gm[i]-gm[i-1];
           return '<div class="g'+(k===S.plan?' on':'')+'"><span>'+GNAME[k]+'</span>'+
-            (ed
-              ? '<input type="text" inputmode="numeric" data-leg="'+i+'" data-lplan="'+k+
-                '" value="'+hm(gl)+'">'
-              : '<b>'+hm(gl)+'</b>')+
+            '<b>'+hm(gl)+'</b>'+
             '<s>'+clk(gm[i])+'</s></div>'; }).join('')+'</div>'+
         planWhoHTML(i)+
         '<div class="planChips">'+
@@ -1333,6 +1332,8 @@
     var root=shEl0();
     var eb=root.querySelector('#planEdit');
     if(eb) eb.onclick=function(){ PLANEDIT=!PLANEDIT; refreshDetail(); };
+    var po=root.querySelector('#planOpen');
+    if(po) po.onclick=function(){ openPlanner(); };
     var pb=root.querySelector('#planPrint');
     if(pb) pb.onclick=function(){ window.print(); };
     /* switching here switches the app's selected plan too, so what you edit
@@ -2322,6 +2323,7 @@
       (p && p.role==='pacer' ? pacerJobHTML(p) : '') +
       '<div class="shead tight"><h2>Goal times</h2></div>'+
       '<div class="seg planpicker"></div>' +
+      (canPlan()?'<button class="btn tint pl-cta" id="openPlanner2"><svg viewBox="0 0 24 24"><path d="M4 18l5-7 4 4 7-9"/></svg>Plan your race: finish times, pacing, every leg</button>':'')+
       stopsListHTML();
     if(html===MYJOB_HTML){ paintHero(el); paintEtas(el); return; }  /* leave it alone */
     MYJOB_HTML=html;
@@ -2341,6 +2343,7 @@
       b.onclick=function(){ MINEONLY=+b.dataset.sfilter; ls(KEY+'mineonly',String(MINEONLY)); NOW_HTML=null; renderMyJob(); renderNow(); };
     });
     renderPlanPicker();
+    var op=el.querySelector('#openPlanner2'); if(op) op.onclick=function(){ openPlanner(); };
     var es=el.querySelector('#editStops');
     if(es) es.onclick=editStops;
     var hr=el.querySelector('#howRead');
@@ -4726,7 +4729,8 @@
      and identity is per-device by definition. */
   function sharedOut(){
     return { people:S.people, aidOv:S.aidOv, secOv:S.secOv, driveOv:S.driveOv, notes:S.notes, custom:S.custom, atomWho:S.atomWho,
-             bib:S.bib||'', plan:S.plan, paceOv:S.paceOv||{}, fuelOv:S.fuelOv||{} };
+             bib:S.bib||'', plan:S.plan, paceOv:S.paceOv||{}, fuelOv:S.fuelOv||{},
+             strat:S.strat||null, goalFin:S.goalFin||null, legAdj:S.legAdj||null };
   }
   function sharedIn(o){
     if(!o||typeof o!=='object') return false;
@@ -4741,6 +4745,9 @@
     if(o.plan&&PLANS.some(function(p){return p.k===o.plan;})) S.plan=o.plan;
     if(o.paceOv&&typeof o.paceOv==='object') S.paceOv=o.paceOv;
     if(o.fuelOv&&typeof o.fuelOv==='object') S.fuelOv=o.fuelOv;
+    if('strat' in o) S.strat=o.strat||undefined;
+    if('goalFin' in o) S.goalFin=o.goalFin||undefined;
+    if('legAdj' in o) S.legAdj=o.legAdj||undefined;
     return true;
   }
   function whoAmI(){
@@ -4966,6 +4973,7 @@
   if(!Array.isArray(S.people)) S.people=(!(SUPA&&SUPA.url)&&RACE.demoPeople)?RACE.demoPeople.filter(function(p){ return HAS_PACERS||p.role!=='pacer'; }).map(function(p){ return JSON.parse(JSON.stringify(p)); }):[];
   S.gearAdd=jget(KEY+'gearadd',{}); S.gearRemoved=jget(KEY+'gearrm',{}); S.gearOverride=jget(KEY+'gearov',{});
   S.paceOv=jget(KEY+'paceov',{}); S.fuelOv=jget(KEY+'fuelov',{});
+  S.strat=jget(KEY+'strat',null)||undefined; S.goalFin=jget(KEY+'goalfin',null)||undefined; S.legAdj=jget(KEY+'legadj',null)||undefined;
   S.notes=jget(KEY+'notes',{}); S.splits=jget(KEY+'splits',{}); S.aidOv=jget(KEY+'aidov',{});
   S.secOv=jget(KEY+'secov',{}); S.driveOv=jget(KEY+'driveov',{});
   /* section notes used to be a single unlabelled box called "Your notes",
