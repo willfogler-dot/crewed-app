@@ -220,11 +220,29 @@
   var PL_IDX=1, PL_LAST=1;
   function nm(s){ return s.name.replace(/\s+—.*$/,''); }
   function cutState(B, i, m){ if(B.cut==null) return null; var t=i<NST?depOf(m,i):m[i], mar=B.cut-t; return { mar:mar, c:mar<0?' no':mar<60?' warn':' ok' }; }
+  var TOTUP=null;
+  function totUp(){ if(TOTUP==null){ TOTUP=0; for(var i=1;i<=NST;i++) TOTUP+=STATIONS[i].gain||0; } return TOTUP; }
+  function upTo(i){ var t=0; for(var j=1;j<=i;j++) t+=STATIONS[j].gain||0; return t; }
+  function kft(v){ return v>=1000 ? (v/1000).toFixed(1).replace(/\.0$/,'')+'k' : String(Math.round(v)); }
+  /* how much of the race is behind the runner at station i: distance, climbing, time */
+  function plCumHTML(i, m){
+    var B=STATIONS[i], fm=STATIONS[NST].mi, up=upTo(i), tu=totUp(), fin=m[NST];
+    var down=Math.max(0, up-(B.elev-STATIONS[0].elev));
+    function bar(lbl, val, of, pct, cls){
+      return '<div class="pl-cm'+cls+'"><div class="pl-cmh"><span>'+lbl+'</span><b>'+Math.round(pct*100)+'%</b></div>'+
+        '<div class="pl-cmb"><i style="width:'+(Math.max(0,Math.min(1,pct))*100).toFixed(1)+'%"></i></div>'+
+        '<s>'+val+' / '+of+'</s></div>'; }
+    return '<div class="pl-cum"><span class="lbl">Through '+esc(nm(B))+'</span><div class="pl-cms">'+
+      bar('Distance', B.mi.toFixed(1), fm.toFixed(1)+' mi', B.mi/fm, ' d')+
+      bar('Climbing', kft(up), kft(tu)+' ft', tu?up/tu:0, ' u')+
+      bar('Time', dur(m[i]), hm(fin), fin?m[i]/fin:0, ' t')+
+      '</div><p class="pl-cmn">'+ft(down)+' ft of descent so far · '+ft(tu-up)+' ft of climbing and '+(fm-B.mi).toFixed(1)+' mi to go</p></div>';
+  }
   function plStripHTML(m){
     var h='';
     for(var i=1;i<=NST;i++){
       var B=STATIONS[i], cs=cutState(B,i,m);
-      h+='<button class="pl-chip'+(i===PL_IDX?' on':'')+(cs?cs.c:'')+'" data-jump="'+i+'"><span>'+i+'</span><b>'+esc(nm(B))+'</b><s class="num">'+clk(m[i])+'</s></button>';
+      h+='<button class="pl-chip'+(i===PL_IDX?' on':'')+(cs?cs.c:'')+'" data-jump="'+i+'"><span>'+i+'</span><b>'+esc(nm(B))+'</b><s class="num">'+clk(m[i])+'</s><s class="num pl-chm">mi '+B.mi.toFixed(1)+' · ↑'+kft(upTo(i))+'</s></button>';
     }
     return h;
   }
@@ -236,6 +254,7 @@
         '<span class="pl-to"><s class="pl-from">'+esc(nm(A))+' to</s><b>'+esc(nm(B))+'</b>'+
           '<s>'+d.toFixed(1)+' mi · ↑'+ft(x.gain)+' ↓'+ft(x.loss)+' ft · '+pace(d,mv)+'/mi moving</s></span>'+
         '<span class="pl-at"><b class="num">'+clk(m[i])+'</b><s>'+(last?dur(m[i])+' finish':'leave '+clk(depOf(m,i))+' · '+dur(m[i])+' in')+'</s></span></div>'+
+      plCumHTML(i, m)+
       '<div class="pl-ctl">'+
         '<div class="pl-cg"><span class="lbl">'+modeLabel(PL_MODE)+'</span><div class="pl-nudge">'+
           '<button data-nudge="'+i+':-1" aria-label="Faster">−</button>'+
