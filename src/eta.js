@@ -26,7 +26,8 @@
   /* Mats record arrivals; the crew mostly tap departures. The model runs
      arrival to arrival, so a lone departure is walked back by a typical stop. */
   function dwellGuess(i){
-    var s=STATIONS[i]; if(RACE.dwell && RACE.dwell[i]!=null) return RACE.dwell[i];
+    var s=STATIONS[i]; if(S.dwellAt && S.dwellAt[i]!=null) return +S.dwellAt[i];
+    if(RACE.dwell && RACE.dwell[i]!=null) return RACE.dwell[i];
     return s.major?10:(s.crew?5:2);
   }
   function arrOf(i){
