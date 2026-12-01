@@ -27,13 +27,134 @@
   function adjSum(k){ var a=legAdjFor(k), t=0; for(var i in a) t+=+a[i]||0; return t; }
   /* the target before nudges; until the planner is touched, today's finish minus any nudges */
   function goalBase(k){ var g=S.goalFin&&S.goalFin[k]; return g>0 ? g : planFinish(k)-adjSum(k); }
-  function planGen(k){
-    var st=stratNow(), n=STATIONS.length-1, stops=Math.max(0,n-1);
-    var moving=Math.max(30, goalBase(k)-st.dwell*stops);
+  /* The model's legs, rounded to five minutes so a plan starts from "2:00",
+     not "1:59". Largest-remainder rounding keeps the legs adding up to the
+     goal. Index-aligned with STATIONS; [0] is unused. */
+  function baseLegs(k){
+    var st=stratNow(), n=STATIONS.length-1, stops=Math.max(0,n-1), goal=goalBase(k);
+    var moving=Math.max(30, goal-st.dwell*stops);
     var base=paceModel(STATIONS, moving, { climbFt:st.climbFt, fade:st.fade });
-    var adj=legAdjFor(k), out=[0], add=0;
-    for(var i=1;i<=n;i++){ add+=(+adj[i]||0); out.push(base[i]+st.dwell*(i-1)+add); }
+    var raw=[0], i;
+    for(i=1;i<=n;i++) raw.push(base[i]-base[i-1]+(i>1?st.dwell:0));
+    var units=Math.round(goal/5), fl=[0], rem=[], used=0;
+    for(i=1;i<=n;i++){ var q=raw[i]/5, f=Math.max(1,Math.floor(q)); fl.push(f); used+=f; rem.push([q-Math.floor(q), i]); }
+    rem.sort(function(x,y){ return y[0]-x[0]; });
+    for(var j=0; used<units && j<rem.length; j++, used++) fl[rem[j][1]]++;
+    for(j=rem.length-1; used>units && j>=0; j--){ if(fl[rem[j][1]]>1){ fl[rem[j][1]]--; used--; } }
+    return fl.map(function(u,ix){ return ix?u*5:0; });
+  }
+  function planGen(k){
+    var L=baseLegs(k), adj=legAdjFor(k), out=[0], t=0;
+    for(var i=1;i<L.length;i++){ t+=L[i]+(+adj[i]||0); out.push(t); }
     return out;
+  }
+  /* make leg i last `want` minutes, by setting its nudge */
+  function setLeg(k, i, want){
+    want=Math.max(5, Math.round(want*100)/100);
+    if(!(S.goalFin&&S.goalFin[k]>0)){ S.goalFin=S.goalFin||{}; S.goalFin[k]=goalBase(k); }
+    S.legAdj=S.legAdj||{}; var a=S.legAdj[k]=S.legAdj[k]||{};
+    var d=want-baseLegs(k)[i];
+    if(d) a[i]=d; else delete a[i];
+  }
+
+  /* ── what a leg is like, from the profile and the race's own words ── */
+  var LEGX=null;
+  function legStats(i){
+    if(!LEGX){
+      LEGX=[null];
+      for(var j=1;j<STATIONS.length;j++){
+        var A=STATIONS[j-1], B=STATIONS[j], d=B.mi-A.mi, n=Math.max(2,Math.round(d/0.1)), st=d/n;
+        var e=[], up=0, dn=0, fl=0, hi=-1e9, lo=1e9, hiMi=A.mi, x;
+        for(x=0;x<=n;x++){ var v=elevAt(A.mi+x*st); e.push(v); if(v>hi){ hi=v; hiMi=A.mi+x*st; } if(v<lo) lo=v; }
+        for(x=1;x<=n;x++){ var g=(e[x]-e[x-1])/(st*5280); if(g>0.05) up+=st; else if(g<-0.05) dn+=st; else fl+=st; }
+        /* steepest half mile, up and down, in feet per mile */
+        var w=Math.max(1,Math.round(0.5/st)), sUp=0, sDn=0;
+        for(x=w;x<=n;x++){ var r=(e[x]-e[x-w])/(w*st); if(r>sUp) sUp=r; if(-r>sDn) sDn=-r; }
+        var gain=B.gain||0, loss=Math.max(0, gain-(B.elev-A.elev));
+        LEGX.push({ d:d, e:e, gain:gain, loss:loss, up:up/d, dn:dn/d, fl:fl/d, hi:hi, lo:lo, hiMi:hiMi, sUp:sUp, sDn:sDn,
+          rate:gain/Math.max(0.1,d) });
+      }
+      /* race-wide superlatives, so a leg can say what it is known for */
+      function top(f){ var b=1; for(var q=2;q<LEGX.length;q++) if(f(LEGX[q])>f(LEGX[b])) b=q; return b; }
+      LEGX.flags={};
+      function fl2(q,t){ (LEGX.flags[q]=LEGX.flags[q]||[]).push(t); }
+      if(LEGX.length>2){
+        fl2(top(function(x){ return x.gain; }),'Most climbing of any leg');
+        fl2(top(function(x){ return x.rate; }),'Steepest leg on average');
+        fl2(top(function(x){ return x.hi; }),'Reaches the race high point');
+        fl2(top(function(x){ return x.loss; }),'Most descending of any leg');
+        fl2(top(function(x){ return x.d; }),'Longest leg between aid');
+        fl2(top(function(x){ return x.sUp; }),'Steepest half mile of the course');
+      }
+    }
+    return LEGX[i];
+  }
+  function legProfileSVG(x){
+    var W=320, H=74, p=6, e=x.e, n=e.length-1, lo=x.lo, hi=Math.max(x.hi, lo+200);
+    function X(j){ return (j/n*W).toFixed(1); } function Y(v){ return (H-p-(v-lo)/(hi-lo)*(H-2*p-10)).toFixed(1); }
+    var line='M'+e.map(function(v,j){ return X(j)+' '+Y(v); }).join('L');
+    return '<svg class="pl-prof" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+
+      '<path class="a" d="'+line+'L'+W+' '+H+'L0 '+H+'Z"/><path class="l" d="'+line+'"/></svg>';
+  }
+  function legDetailHTML(i){
+    var x=legStats(i), A=STATIONS[i-1], B=STATIONS[i], fl=(LEGX.flags[i]||[]);
+    function pc(v){ return Math.round(v*100)+'%'; }
+    var secs=sectionsForLeg({ from:A, to:B });
+    return '<div class="pl-det">'+
+      (fl.length?'<div class="pl-flags">'+fl.map(function(t){ return '<span>'+t+'</span>'; }).join('')+'</div>':'')+
+      '<div class="pl-profw">'+legProfileSVG(x)+
+        '<div class="pl-profl"><span>'+ft(A.elev)+' ft</span><span>high '+ft(x.hi)+' ft</span><span>'+ft(B.elev)+' ft</span></div></div>'+
+      '<div class="pl-split"><i class="u" style="flex:'+x.up+'"></i><i class="f" style="flex:'+x.fl+'"></i><i class="d" style="flex:'+x.dn+'"></i></div>'+
+      '<div class="pl-splitk"><span class="u">'+pc(x.up)+' climbing</span><span class="f">'+pc(x.fl)+' runnable</span><span class="d">'+pc(x.dn)+' descending</span></div>'+
+      '<div class="pl-grid">'+
+        '<div><span>Gain</span><b>'+ft(x.gain)+' ft</b></div>'+
+        '<div><span>Loss</span><b>'+ft(x.loss)+' ft</b></div>'+
+        '<div><span>Climb rate</span><b>'+ft(x.rate)+' ft/mi</b></div>'+
+        '<div><span>Steepest ½ mi</span><b>'+ft(x.sUp)+' ft/mi up</b></div>'+
+        '<div><span>Steepest down</span><b>'+ft(x.sDn)+' ft/mi</b></div>'+
+        '<div><span>Low · high</span><b>'+ft(x.lo)+' · '+ft(x.hi)+'</b></div>'+
+      '</div>'+
+      (B.note?'<p class="pl-note"><b>At '+esc(B.name.replace(/\s+—.*$/,''))+':</b> '+esc(B.note)+'</p>':'')+
+      secs.map(function(s){ return '<div class="pl-sec"><h4>'+esc(s.title)+(s.effort?' <span>'+esc(s.effort)+'</span>':'')+'</h4>'+
+        (s.sub?'<p class="pl-secsub">'+esc(s.sub)+'</p>':'')+(s.body||'')+'</div>'; }).join('')+
+      '<p class="pl-src">Grades from the course GPX; ‘runnable’ is ground between −5% and +5%. Course notes from the race.</p>'+
+    '</div>';
+  }
+
+  /* ── planning modes: what the middle number is and what −/+ moves ── */
+  var PL_MODE=ls(KEY+'plmode')||'time';
+  function modeVal(mode, i, m){
+    var lm=m[i]-m[i-1], d=STATIONS[i].mi-STATIONS[i-1].mi;
+    return mode==='pace' ? pace(d,lm) : mode==='clock' ? clk(m[i]) : hm(lm);
+  }
+  function modeStep(mode, i){ var d=STATIONS[i].mi-STATIONS[i-1].mi; return mode==='pace' ? Math.max(1,Math.round(d*0.25)) : 5; }
+  /* what the runner typed, as minutes for leg i; null if it does not parse */
+  function parseMode(mode, raw, i, m){
+    var s=String(raw||'').trim().toLowerCase().replace(/\s+/g,''); if(!s) return null;
+    var d=STATIONS[i].mi-STATIONS[i-1].mi, mm;
+    if(mode==='time'){
+      if((mm=/^(\d+):([0-5]\d)$/.exec(s))) return (+mm[1])*60+(+mm[2]);
+      if((mm=/^(\d+)h(?:([0-5]?\d)m?)?$/.exec(s))) return (+mm[1])*60+(+(mm[2]||0));
+      if((mm=/^(\d+)m(in)?$/.exec(s))) return +mm[1];
+      if((mm=/^(\d+(?:\.\d+)?)$/.exec(s))){ var v=parseFloat(mm[1]); return v<15 ? Math.round(v*60) : Math.round(v); }
+      return null;
+    }
+    if(mode==='pace'){
+      if((mm=/^(\d+):([0-5]\d)(\/mi)?$/.exec(s))) return ((+mm[1])+(+mm[2])/60)*d;
+      if((mm=/^(\d+(?:\.\d+)?)(\/mi)?$/.exec(s))) return parseFloat(mm[1])*d;
+      return null;
+    }
+    /* arrive by: a clock time, placed on whichever day puts it nearest the current plan */
+    mm=/^(\d{1,2})(?::?([0-5]\d))?(am|pm|a|p)?$/.exec(s); if(!mm) return null;
+    var h=+mm[1], mi=+(mm[2]||0), ap=mm[3];
+    if(h>23) return null;
+    if(ap){ h=h%12+(/p/.test(ap)?12:0); }
+    var start=dayMin(0), best=null;
+    [h*60+mi, ap||h>12?null:(h%12+12)*60+mi].forEach(function(cm){
+      if(cm==null) return;
+      for(var k=-1;k<=2;k++){ var rm=cm-start+1440*k; if(best==null||Math.abs(rm-m[i])<Math.abs(best-m[i])) best=rm; }
+    });
+    return best==null ? null : best-m[i-1];
   }
   /* write the generated plans into the shared overrides, once, after the finger lifts */
   function plCommit(keys){
@@ -96,23 +217,25 @@
       (a?'<span>'+(a>0?'+':'−')+dur(Math.abs(a))+' from nudges</span>':'')+'</div>'+
       '<p class="pl-dark">'+plDark(m)+'</p>';
   }
+  var PL_OPEN={};
   function plLegsHTML(k){
     var m=planGen(k), adj=legAdjFor(k), h='';
     for(var i=1;i<STATIONS.length;i++){
-      var A=STATIONS[i-1], B=STATIONS[i], lm=m[i]-m[i-1], d=B.mi-A.mi, cut=B.cut, n=+adj[i]||0;
+      var A=STATIONS[i-1], B=STATIONS[i], lm=m[i]-m[i-1], d=B.mi-A.mi, cut=B.cut, n=+adj[i]||0, x=legStats(i), op=!!PL_OPEN[i];
       var mar=cut!=null?cut-m[i]:null, cls=mar==null?'':mar<0?' no':mar<60?' warn':' ok';
-      h+='<div class="pl-leg'+(mar!=null&&mar<0?' bad':'')+'">'+
-        '<div class="pl-l1"><span class="pl-n">'+i+'</span>'+
-          '<span class="pl-to"><b>'+esc(B.name.replace(/\s+—.*$/,''))+'</b><s>'+d.toFixed(1)+' mi · '+ft(B.gain||0)+' ft up · '+pace(d,lm)+'/mi</s></span>'+
-          '<span class="pl-at"><b class="num">'+clk(m[i])+'</b><s>'+dur(m[i])+' in</s></span></div>'+
+      h+='<div class="pl-leg'+(mar!=null&&mar<0?' bad':'')+(op?' open':'')+'">'+
+        '<button class="pl-l1" data-open="'+i+'" aria-expanded="'+op+'"><span class="pl-n">'+i+'</span>'+
+          '<span class="pl-to"><b>'+esc(B.name.replace(/\s+—.*$/,''))+'</b><s>'+d.toFixed(1)+' mi · ↑'+ft(x.gain)+' ↓'+ft(x.loss)+' ft · '+pace(d,lm)+'/mi</s></span>'+
+          '<span class="pl-at"><b class="num">'+clk(m[i])+'</b><s>'+dur(m[i])+' in</s></span>'+
+          '<svg class="pl-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>'+
         '<div class="pl-l2"><div class="pl-nudge">'+
-            '<button data-nudge="'+i+':-5" aria-label="5 minutes faster">−5</button>'+
-            '<b class="num">'+hm(lm)+'</b>'+
-            '<button data-nudge="'+i+':5" aria-label="5 minutes slower">+5</button>'+
-            (n?'<button class="pl-undo" data-nudge="'+i+':0" aria-label="Reset this leg">'+(n>0?'+':'−')+Math.abs(n)+' ↺</button>':'')+
+            '<button data-nudge="'+i+':-1" aria-label="Faster">−</button>'+
+            '<button class="pl-val num" data-edit="'+i+'" aria-label="Edit">'+modeVal(PL_MODE,i,m)+(PL_MODE==='pace'?'<small>/mi</small>':'')+'</button>'+
+            '<button data-nudge="'+i+':1" aria-label="Slower">+</button>'+
+            (n?'<button class="pl-undo" data-nudge="'+i+':0" aria-label="Reset this leg">'+(n>0?'+':'−')+dur(Math.abs(n))+' ↺</button>':'')+
           '</div>'+
           (cut!=null?'<span class="pl-cut'+cls+'">'+(mar<0?dur(-mar)+' past cutoff':dur(mar)+' spare')+'<s>cutoff '+clk(cut)+'</s></span>':'')+
-        '</div></div>';
+        '</div>'+(op?legDetailHTML(i):'')+'</div>';
     }
     return h;
   }
@@ -148,7 +271,12 @@
         plSlider('plClimb','Climbing', climbToV(st.climbFt), 0, 100, 1, 'Climbs cost me', 'Strong climber', climbWord(st.climbFt))+
         plSlider('plDwell','Aid stations', st.dwell, 0, 15, 1, 'In and out', '15 min each', dwellWord(st.dwell))+
       '</div>'+
-      '<h3 class="pl-h">Leg by leg <span>−5 / +5 moves everything after it</span></h3>'+
+      '<h3 class="pl-h">Leg by leg <span>tap a leg for the terrain</span></h3>'+
+      '<div class="pl-mode"><span>Plan by</span><div class="seg">'+
+        [['time','Leg time'],['pace','Pace'],['clock','Arrive by']].map(function(o){
+          return '<button data-plmode="'+o[0]+'"'+(PL_MODE===o[0]?' class="on"':'')+'>'+o[1]+'</button>'; }).join('')+
+      '</div></div>'+
+      '<p class="pl-hint" id="plHint"></p>'+
       '<div class="pl-legs" id="plLegs"></div>'+
       '<div class="btn-row pl-foot"><button class="btn" id="plDone">Done</button>'+
         '<button class="btn ghost sm" id="plReset">Reset to the race defaults</button></div>');
@@ -168,16 +296,40 @@
       PL_K=b.dataset.plk; S.plan=PL_K; save(); markDirty(); render();
       r.querySelectorAll('[data-plk]').forEach(function(x){ x.classList.toggle('on', x===b); });
       var g=r.querySelector('#plGoal'); g.value=goalBase(PL_K); plPaint(); }; });
+    function hint(){ r.querySelector('#plHint').textContent = PL_MODE==='pace'
+        ? 'Tap a pace to type it, like 16:30. − and + move about 15 seconds a mile.'
+        : PL_MODE==='clock' ? 'Tap a time to type when you want to be there, like 9:15. Later legs move with it.'
+        : 'Tap a time to type it: 2, 1:45 or 95m. − and + move five minutes. Later legs move with it.'; }
+    hint();
+    r.querySelectorAll('[data-plmode]').forEach(function(b){ b.onclick=function(){
+      PL_MODE=b.dataset.plmode; ls(KEY+'plmode',PL_MODE);
+      r.querySelectorAll('[data-plmode]').forEach(function(x){ x.classList.toggle('on', x===b); }); hint(); plPaint(); }; });
+    function editLeg(btn){
+      var i=+btn.dataset.edit, m=planGen(PL_K), inp=document.createElement('input');
+      inp.className='pl-in num'; inp.value=modeVal(PL_MODE,i,m); inp.setAttribute('inputmode', PL_MODE==='clock'?'text':'decimal');
+      inp.setAttribute('aria-label','Leg '+i); btn.replaceWith(inp); inp.focus(); inp.select();
+      var done=false;
+      function fin(save){
+        if(done) return; done=true;
+        if(save){ var v=parseMode(PL_MODE, inp.value, i, planGen(PL_K));
+          if(v!=null && v>=5 && isFinite(v)){ setLeg(PL_K, i, v); plCommit([PL_K]); }
+          else if(v!=null && isFinite(v)){
+            var pv=STATIONS[i-1], pm=planGen(PL_K)[i-1];
+            toast(PL_MODE==='clock' ? 'That is before you get to '+esc(pv.name.replace(/\s+—.*$/,''))+' ('+clk(pm)+'). Change that leg first.' : 'A leg needs at least five minutes.'); }
+          else if(String(inp.value).trim()!=='' && inp.value!==modeVal(PL_MODE,i,m)) toast('Could not read that. Try '+(PL_MODE==='pace'?'16:30':PL_MODE==='clock'?'9:15 am':'2:00')+'.'); }
+        plPaint();
+      }
+      inp.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); fin(true); } else if(e.key==='Escape'){ fin(false); } };
+      inp.onblur=function(){ fin(true); };
+    }
     r.querySelector('#plLegs').onclick=function(e){
+      var ed=e.target.closest('[data-edit]'); if(ed){ editLeg(ed); return; }
+      var o=e.target.closest('[data-open]');
+      if(o){ var oi=+o.dataset.open; PL_OPEN[oi]=!PL_OPEN[oi]; plPaint(); return; }
       var b=e.target.closest('[data-nudge]'); if(!b) return;
-      var p=b.dataset.nudge.split(':'), i=+p[0], d=+p[1];
-      /* pin the target first, so the nudge moves the finish instead of being absorbed */
-      if(!(S.goalFin&&S.goalFin[PL_K]>0)){ S.goalFin=S.goalFin||{}; S.goalFin[PL_K]=goalBase(PL_K); }
-      S.legAdj=S.legAdj||{}; var a=S.legAdj[PL_K]=S.legAdj[PL_K]||{};
-      /* a leg can be made faster, but never shorter than five minutes */
-      var m=planGen(PL_K), lm=m[i]-m[i-1];
-      if(d===0) delete a[i]; else if(lm+d>=5) a[i]=(+a[i]||0)+d;
-      if(a[i]===0) delete a[i];
+      var p=b.dataset.nudge.split(':'), i=+p[0], dir=+p[1], m=planGen(PL_K), lm=m[i]-m[i-1];
+      if(dir===0){ setLeg(PL_K, i, baseLegs(PL_K)[i]); }
+      else { var nv=lm+dir*modeStep(PL_MODE,i); if(nv>=5) setLeg(PL_K, i, nv); }
       plPaint(); plCommit([PL_K]);
     };
     r.querySelector('#plDone').onclick=closeSheet;
