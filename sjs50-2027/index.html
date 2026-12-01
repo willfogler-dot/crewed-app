@@ -1834,6 +1834,37 @@ body.on-now .nav:not(.stuck) .sw i{background:color-mix(in srgb,var(--sky-ink) 2
 .sky-lamp{position:absolute;z-index:3;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#FFE08A;border:3px solid #fff;
   box-shadow:0 0 0 0 rgba(255,214,102,.7),0 0 22px 8px rgba(255,204,77,.75);animation:lamp 2.6s ease-in-out infinite}
 @keyframes lamp{0%,100%{box-shadow:0 0 0 0 rgba(255,214,102,.55),0 0 22px 8px rgba(255,204,77,.7)}50%{box-shadow:0 0 0 9px rgba(255,214,102,0),0 0 30px 12px rgba(255,204,77,.9)}}
+.sky-ridge{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sky-mk{-webkit-user-select:none;user-select:none}
+body.can-prev #nowSky .sky-ridge{cursor:ew-resize}
+.sky-axis{position:relative;z-index:1;height:64px;background:var(--bg)}
+.sky-mk{position:absolute;left:0;right:0;top:0;height:calc(100% + 64px);z-index:3;pointer-events:none}
+.mk-dot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mk-dot::before{content:"";position:absolute;left:8px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 2px var(--text);transition:background .3s,box-shadow .3s,transform .3s cubic-bezier(.32,.72,0,1)}
+.mk-dot.c::before,.mk-dot.end::before{background:var(--text)}
+.mk-dot.past::before{background:var(--signal);box-shadow:0 0 0 2px var(--signal),0 0 12px 2px var(--glow,rgba(255,200,80,.5));transform:scale(1.2)}
+.mk-dot:active::before{transform:scale(1.35)}
+.mk-dot.tgt::before{background:var(--sky-ink);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--text);transform:scale(1.15)}
+.mk-dot.tgt::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;border:2px solid var(--text);animation:mkPulse 1.8s ease-out infinite;pointer-events:none}
+@keyframes mkPulse{from{transform:scale(.6);opacity:.8}to{transform:scale(1.7);opacity:0}}
+.mk-lab.tgt{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+@media (prefers-reduced-motion:reduce){ .mk-dot.tgt::after{animation:none;opacity:.5} }
+.mk-stem{position:absolute;width:0;border-left:1px dashed color-mix(in srgb,var(--text) 32%,transparent);pointer-events:none}
+.mk-stem.short{opacity:.5}
+.mk-lab{position:absolute;pointer-events:auto;background:none;border:0;padding:0;margin:0;text-align:center;font:inherit;font-size:12px;font-weight:700;letter-spacing:-.01em;color:var(--text);white-space:nowrap;line-height:1.15;cursor:pointer;transition:color .3s}
+.mk-lab.al{text-align:left} .mk-lab.ar{text-align:right}
+.mk-lab small{display:block;font-size:10.5px;font-weight:500;color:var(--text-2);font-variant-numeric:tabular-nums}
+.mk-lab small em{font-style:normal;font-weight:700;color:var(--text)}
+.mk-lab.past{color:var(--signal-ink)}
+.mk-hi{position:absolute;transform:translate(-50%,calc(-100% - 9px));font-size:10.5px;font-weight:700;color:var(--sky-ink);opacity:.8;white-space:nowrap;pointer-events:none}
+.mk-hi::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-3px;border:3px solid transparent;border-top:4px solid currentColor}
+.sky-ctl{display:flex;align-items:center;gap:10px;margin:14px 0 0;flex-wrap:wrap}
+.sky-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 15px 0 11px;border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:650;cursor:pointer;
+  background:color-mix(in srgb,var(--sky-ink) 16%,transparent);color:var(--sky-ink);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.sky-btn:active{transform:scale(.96)}
+.sky-btn svg{width:17px;height:17px}
+.sky-btn.ic{width:36px;padding:0;justify-content:center}
+.sky-hint{font-size:13px;opacity:.72}
 .sky-pin{position:absolute;z-index:2;width:0;height:0}
 .sky-pin::before{content:"";position:absolute;left:-1px;bottom:0;width:2px;height:26px;background:var(--sky-ink);opacity:.9;border-radius:2px}
 .sky-pin em{position:absolute;bottom:24px;left:-1px;font-style:normal;white-space:nowrap;font-size:12px;font-weight:700;line-height:1;
@@ -8363,6 +8394,58 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
       '<path class="far" d="'+g.far+'"/><path class="gnd" d="'+g.area+'"/><path class="todo" d="'+g.line+'"/>'+
       '<path class="band" d="'+g.line+'" clip-path="url(#'+id+'B)"/><path class="done" d="'+g.line+'" clip-path="url(#'+id+'D)"/></svg>'+
       '<span class="sky-pin" hidden><em></em></span><span class="sky-lamp" hidden></span></div>';
+    if(id==='nowSky') skyMarks(el);
+  }
+  /* ── Aid stations on the ridge ──────────────────────────────────────
+     A dot on the line for every check-in, a dashed drop to a label row
+     under the ridge (name, mile, crew / bag), and a flag on the high
+     point. Labels take two rows; when neither row has room the dot stays
+     and the label goes, ends and crew stops first in the queue. Tapping a
+     dot or label opens that station's sheet. */
+  function skyMarks(el){
+    var g=skyGeom(), ridge=el.querySelector('.sky-ridge'), html='', hi=0, i;
+    for(i=1;i<PROFILE.length;i++) if(PROFILE[i][1]>PROFILE[hi][1]) hi=i;
+    STATIONS.forEach(function(s,i){
+      var crew=s.crew===1?'crew':s.crew===2?'crew on foot':s.crew===3?'drop-off':'', bits=[s.mi.toFixed(1)];
+      if(crew) bits.push('<em>'+crew+'</em>'); if(s.bag) bits.push('bag');
+      var k=(s.crew===1?' c':'')+(i===0||i===STATIONS.length-1?' end':'');
+      html+='<i class="mk-stem" data-k="'+i+'"></i>'+
+        '<button class="mk-dot'+k+'" data-si="'+i+'" aria-label="'+esc(s.name)+', mile '+s.mi.toFixed(1)+'"></button>'+
+        '<button class="mk-lab'+k+'" data-si="'+i+'" tabindex="-1">'+esc(s.name.replace(/\s+—.*$/,''))+'<small>'+bits.join(' · ')+'</small></button>';
+    });
+    var hp=PROFILE[hi];
+    html+='<span class="mk-hi" style="left:'+(hp[0]/COURSE_MI*100).toFixed(2)+'%;top:'+(g.Y(hp[1])/g.H*100).toFixed(2)+'%"><b>'+ft(hp[1])+' ft</b></span>';
+    var box=document.createElement('div'); box.className='sky-mk'; box.innerHTML=html; ridge.appendChild(box);
+    var ax=document.createElement('div'); ax.className='sky-axis'; el.appendChild(ax);
+    el.__mk={ box:box, w:0,
+      dots:[].slice.call(box.querySelectorAll('.mk-dot')), labs:[].slice.call(box.querySelectorAll('.mk-lab')),
+      stems:[].slice.call(box.querySelectorAll('.mk-stem')) };
+    window.addEventListener('resize', function(){ el.__mk.w=0; skyMarkLayout(el); });
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ el.__mk.w=0; skyMarkLayout(el); });
+  }
+  function skyMarkLayout(el){
+    var K=el.__mk; if(!K) return;
+    var W=K.box.clientWidth, rh=el.querySelector('.sky-ridge').offsetHeight; if(!W || !rh || W===K.w) return; K.w=W;
+    var g=skyGeom(), rowH=28, rows=[rh+8, rh+8+rowH], used=[[],[]], N=STATIONS.length;
+    var order=STATIONS.map(function(s,i){ return i; }).sort(function(a,b){
+      function pr(i){ var s=STATIONS[i]; return (i===0||i===N-1)?0 : s.crew===1?1 : (s.crew||s.bag)?2 : 3; }
+      return pr(a)-pr(b) || a-b; });
+    order.forEach(function(i){
+      var s=STATIONS[i], x=s.mi/COURSE_MI*W, yd=g.Y(elevAt(Math.min(s.mi,COURSE_MI-0.01)))/g.H*rh;
+      var d=K.dots[i], lab=K.labs[i], st=K.stems[i];
+      var xd=Math.max(7,Math.min(W-7,x));
+      d.style.left=xd.toFixed(1)+'px'; d.style.top=yd.toFixed(1)+'px';
+      lab.hidden=false; var w=lab.offsetWidth, l=x-w/2, al='';
+      if(l<4){ l=Math.max(2,x-6); al=' al'; } else if(l+w>W-4){ l=Math.min(W-w-2,x-w+6); al=' ar'; }
+      var r=-1;
+      for(var k=0;k<2&&r<0;k++){ if(!used[k].some(function(u){ return l<u[1]+10 && l+w>u[0]-10; })) r=k; }
+      st.style.left=xd.toFixed(1)+'px'; st.style.top=(yd+6).toFixed(1)+'px';
+      if(r<0){ lab.hidden=true; st.style.height=Math.max(0,rh-yd-6).toFixed(1)+'px'; st.classList.add('short'); return; }
+      used[r].push([l,l+w]); st.classList.remove('short');
+      lab.className=lab.className.replace(/ a[lr]/g,'')+al;
+      lab.style.left=l.toFixed(1)+'px'; lab.style.top=rows[r]+'px';
+      st.style.height=Math.max(0,rows[r]-yd-8).toFixed(1)+'px';
+    });
   }
   /* ── Motion ─────────────────────────────────────────────────────────
      One number moves: the mile the sky is showing. The gold trail, the
@@ -8389,6 +8472,8 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
       lamp.style.left=(d/COURSE_MI*100).toFixed(3)+'%';
       lamp.style.top=(g.Y(elevAt(d))/g.H*100).toFixed(3)+'%';
     }
+    if(el.__mk){ var lit=T.has?D+0.05:-1;
+      el.__mk.dots.forEach(function(dt,i){ var on=STATIONS[i].mi<=lit; if(dt.__on!==on){ dt.__on=on; dt.classList.toggle('past',on); el.__mk.labs[i].classList.toggle('past',on); } }); }
     var p=M.sun.x;
     el.style.setProperty('--s', Math.sin(Math.PI*Math.max(0,Math.min(1,p))).toFixed(4));
     el.style.setProperty('--x', (84+9*p).toFixed(2)+'%');
@@ -8422,7 +8507,8 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
     if(el.className!==cls) el.className=cls;
     if(document.body.dataset.sky!==s.ph) document.body.dataset.sky=s.ph;
     var inn=el.querySelector('.sky-in'), html=parts&&parts.sky||'';
-    if(el.__t!==html){ el.__t=html; inn.innerHTML=html; skyDigits(el); }
+    if(el.__t!==html){ el.__t=html; inn.innerHTML=html; if(parts&&parts.noroll) el.__dg=null; else skyDigits(el); }
+    skyMarkLayout(el);
     var P=parts&&parts.pos, t=parts&&parts.t, lamp=el.querySelector('.sky-lamp'), pin=el.querySelector('.sky-pin');
     var rb=el.querySelector('#'+el.id+'B rect');
     var has=!!(P && P.pos!=null && P.state!=='pre');
@@ -8443,6 +8529,10 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
     if(SKY_RM.matches){ M.sun.x=s.p; M.sun.v=0; skyDraw(el); }
     else { skyDraw(el); skyTick(el); }
 
+    if(el.__mk){ var ti=t?t.si:-1;
+      el.__mk.dots.forEach(function(dt,i){ dt.classList.toggle('tgt', i===ti); });
+      el.__mk.labs.forEach(function(lb,i){ lb.classList.toggle('tgt', i===ti); });
+      t=null; }
     pin.hidden=!t;
     if(t){ var ts=STATIONS[t.si], f=ts.mi/COURSE_MI;
       pin.style.left=(Math.max(1.5,Math.min(98.5,f*100))).toFixed(2)+'%'; pin.style.top=(g.Y(elevAt(Math.min(ts.mi,COURSE_MI-0.05)))/g.H*100).toFixed(2)+'%';
@@ -8697,6 +8787,59 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
       '<button class="btn tint sm" id="nwSend">'+nico('send')+'Send an update</button></div></section>';
   }
 
+  /* ── race-day preview ──────────────────────────────────────────────
+     Before the gun, the countdown has nothing to show on the ridge. Press
+     play, or drag along it, and the lamp walks the course at the chosen
+     plan's pace while the sky turns through the day it would really be:
+     the clock is the plan's time at that mile. Nothing is saved. */
+  var PREV=null;
+  var PI_PLAY='<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
+      PI_PAUSE='<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>',
+      PI_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';
+  function prevName(){ var p=PLANS.filter(function(x){ return x.k===S.plan; })[0]; return p?p.name:'plan'; }
+  function prevHTML(){
+    var mi=PREV.mi, m=minsAtMile(mi), nx=null, i;
+    for(i=0;i<STATIONS.length;i++) if(STATIONS[i].mi>=mi-0.15){ nx=STATIONS[i]; break; }
+    var at=nx && Math.abs(nx.mi-mi)<0.15, sub;
+    if(!nx) sub='';
+    else if(at) sub=(nx===STATIONS[STATIONS.length-1]?'Finish line':'At <b>'+esc(shortName(nx))+'</b>')+(nx.cut!=null?', cutoff '+clk(nx.cut):'');
+    else sub='<b>'+esc(shortName(nx))+'</b> in '+(nx.mi-mi).toFixed(1)+' mi'+(nx.cut!=null?', cutoff '+clk(nx.cut):'');
+    return '<p class="sky-k">'+esc(prevName())+' pace, '+dur(m)+' in</p>'+
+      '<h1 class="sky-place">Mile '+mi.toFixed(1)+', '+ft(elevAt(mi))+' ft</h1>'+
+      '<div class="sky-eta">'+bigClock(m)+'</div>'+
+      '<p class="sky-sub">'+sub+'</p>'+
+      '<div class="sky-ctl"><button class="sky-btn" data-prev="'+(PREV.play?'pause':'play')+'">'+(PREV.play?PI_PAUSE+'Pause':PI_PLAY+(mi>=COURSE_MI-0.01?'Replay':'Play'))+'</button>'+
+      '<button class="sky-btn ic" data-prev="exit" aria-label="Back to the countdown">'+PI_X+'</button></div>';
+  }
+  function prevRender(){ if(!PREV) return; var ts=performance.now(); if(PREV.rt && ts-PREV.rt<60 && PREV.play) return; PREV.rt=ts; renderNow(); }
+  function prevStep(ts){
+    if(!PREV || !PREV.play) return;
+    var dt=PREV.last?Math.min(0.05,(ts-PREV.last)/1000):0; PREV.last=ts;
+    PREV.mi=Math.min(COURSE_MI, PREV.mi+dt*COURSE_MI/18);
+    if(PREV.mi>=COURSE_MI){ PREV.play=false; PREV.rt=0; renderNow(); return; }
+    prevRender(); requestAnimationFrame(prevStep);
+  }
+  function prevPlay(){ PREV=PREV||{ mi:0 }; if(PREV.mi>=COURSE_MI-0.01) PREV.mi=0; PREV.play=true; PREV.last=0; PREV.rt=0; renderNow(); requestAnimationFrame(prevStep); }
+  function prevMiAt(e, ridge){ var r=ridge.getBoundingClientRect(); return Math.max(0,Math.min(COURSE_MI,(e.clientX-r.left)/r.width*COURSE_MI)); }
+  document.addEventListener('click', function(e){
+    var b=e.target.closest && e.target.closest('#nowSky [data-prev], #nowSky [data-si]'); if(!b) return;
+    if(b.dataset.si!=null){ if(!(PREV && PREV.drag)) openAid(+b.dataset.si); return; }
+    var k=b.dataset.prev;
+    if(k==='play') prevPlay();
+    else if(k==='pause'){ PREV.play=false; PREV.rt=0; renderNow(); }
+    else { PREV=null; renderNow(); }
+  });
+  document.addEventListener('pointerdown', function(e){
+    var ridge=e.target.closest && e.target.closest('#nowSky .sky-ridge'); if(!ridge || livePos().state!=='pre') return;
+    if(e.target.closest('.mk-dot,.mk-lab')) return;
+    PREV=PREV||{ mi:0 }; PREV.play=false; PREV.drag=true; PREV.mi=prevMiAt(e, ridge); PREV.rt=0; renderNow();
+    try{ ridge.setPointerCapture(e.pointerId); }catch(x){}
+    function mv(ev){ PREV.mi=prevMiAt(ev, ridge); prevRender(); }
+    function up(){ ridge.removeEventListener('pointermove', mv); ridge.removeEventListener('pointerup', up); ridge.removeEventListener('pointercancel', up);
+      setTimeout(function(){ if(PREV) PREV.drag=false; }, 0); PREV.rt=0; renderNow(); }
+    ridge.addEventListener('pointermove', mv); ridge.addEventListener('pointerup', up); ridge.addEventListener('pointercancel', up);
+  });
+
   /* ── before the gun ── */
   function preHTML(t){
     var nm=-now(), d=Math.floor(nm/1440), h=Math.floor((nm%1440)/60), m=Math.floor(nm%60);
@@ -8707,7 +8850,8 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
     return { sky: '<p class="sky-k">Starts '+esc(RACE.startShort)+'</p>'+
       '<h1 class="sky-place">'+esc(RACE.name)+'</h1>'+
       '<div class="sky-eta count">'+big+'</div>'+
-      '<p class="sky-sub">to go, in '+esc(RACE.place)+'</p>',
+      '<p class="sky-sub">to go, in '+esc(RACE.place)+'</p>'+
+      '<div class="sky-ctl"><button class="sky-btn" data-prev="play">'+PI_PLAY+'Preview race day</button><span class="sky-hint">or drag along the course</span></div>',
      ground: (t&&s?'<section class="nw-win"><div class="nw-facts"><div class="wide"><span class="lbl">Your first stop</span><b>'+esc(t.c?t.c.where:shortName(s))+'</b></div>'+
         '<div><span class="lbl">'+esc(RUNNER)+' due</span><b class="num">'+clkDay(T(s))+'</b></div></div></section>':'')+
       '<section class="nw-after"><h2 class="nw-h">Before race day</h2><div class="nw-list">'+
@@ -8722,7 +8866,9 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
   function nowParts(){
     var L=livePos(), t=nowTarget(), P=posInfo();
     var where = P.text ? '<p class="nw-where">'+P.text+'</p>' : '';
-    if(L.state==='pre'){ var pr=preHTML(t); return { sky:pr.sky, ground:where+pr.ground, pos:P, t:t }; }
+    if(L.state==='pre'){ var pr=preHTML(t);
+      if(PREV) return { sky:prevHTML(), ground:pr.ground, pos:{ pos:PREV.mi, state:'moving' }, t:null, m:minsAtMile(PREV.mi), noroll:1 };
+      return { sky:pr.sky, ground:where+pr.ground, pos:P, t:null }; }
     if(L.state==='done')
       return { sky:'<p class="sky-k">Finished, '+COURSE_MI_TXT+' miles</p><h1 class="sky-place">'+esc(RUNNER)+' is done</h1>'+
         '<div class="sky-eta"><b class="num">'+hm(L.at)+'</b><i>hrs</i></div><p class="sky-sub">Crossed the line at '+clkDay(L.at)+'</p>',
@@ -8779,7 +8925,8 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
     var parts=nowParts(), sky=document.getElementById('nowSky'), nv=document.getElementById('nav');
     /* the sky runs up underneath the header, so it needs the header's real height */
     if(nv && nv.offsetHeight) document.documentElement.style.setProperty('--navh', nv.offsetHeight+'px');
-    skyPaint(sky, now(), parts);
+    skyPaint(sky, parts.m!=null?parts.m:now(), parts);
+    document.body.classList.toggle('can-prev', livePos().state==='pre');
     var html=parts.ground;
     if(html===NOW_HTML) return;
     NOW_HTML=html; el.innerHTML=html;

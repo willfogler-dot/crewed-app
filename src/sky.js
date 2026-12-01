@@ -44,6 +44,58 @@
       '<path class="far" d="'+g.far+'"/><path class="gnd" d="'+g.area+'"/><path class="todo" d="'+g.line+'"/>'+
       '<path class="band" d="'+g.line+'" clip-path="url(#'+id+'B)"/><path class="done" d="'+g.line+'" clip-path="url(#'+id+'D)"/></svg>'+
       '<span class="sky-pin" hidden><em></em></span><span class="sky-lamp" hidden></span></div>';
+    if(id==='nowSky') skyMarks(el);
+  }
+  /* ── Aid stations on the ridge ──────────────────────────────────────
+     A dot on the line for every check-in, a dashed drop to a label row
+     under the ridge (name, mile, crew / bag), and a flag on the high
+     point. Labels take two rows; when neither row has room the dot stays
+     and the label goes, ends and crew stops first in the queue. Tapping a
+     dot or label opens that station's sheet. */
+  function skyMarks(el){
+    var g=skyGeom(), ridge=el.querySelector('.sky-ridge'), html='', hi=0, i;
+    for(i=1;i<PROFILE.length;i++) if(PROFILE[i][1]>PROFILE[hi][1]) hi=i;
+    STATIONS.forEach(function(s,i){
+      var crew=s.crew===1?'crew':s.crew===2?'crew on foot':s.crew===3?'drop-off':'', bits=[s.mi.toFixed(1)];
+      if(crew) bits.push('<em>'+crew+'</em>'); if(s.bag) bits.push('bag');
+      var k=(s.crew===1?' c':'')+(i===0||i===STATIONS.length-1?' end':'');
+      html+='<i class="mk-stem" data-k="'+i+'"></i>'+
+        '<button class="mk-dot'+k+'" data-si="'+i+'" aria-label="'+esc(s.name)+', mile '+s.mi.toFixed(1)+'"></button>'+
+        '<button class="mk-lab'+k+'" data-si="'+i+'" tabindex="-1">'+esc(s.name.replace(/\s+—.*$/,''))+'<small>'+bits.join(' · ')+'</small></button>';
+    });
+    var hp=PROFILE[hi];
+    html+='<span class="mk-hi" style="left:'+(hp[0]/COURSE_MI*100).toFixed(2)+'%;top:'+(g.Y(hp[1])/g.H*100).toFixed(2)+'%"><b>'+ft(hp[1])+' ft</b></span>';
+    var box=document.createElement('div'); box.className='sky-mk'; box.innerHTML=html; ridge.appendChild(box);
+    var ax=document.createElement('div'); ax.className='sky-axis'; el.appendChild(ax);
+    el.__mk={ box:box, w:0,
+      dots:[].slice.call(box.querySelectorAll('.mk-dot')), labs:[].slice.call(box.querySelectorAll('.mk-lab')),
+      stems:[].slice.call(box.querySelectorAll('.mk-stem')) };
+    window.addEventListener('resize', function(){ el.__mk.w=0; skyMarkLayout(el); });
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ el.__mk.w=0; skyMarkLayout(el); });
+  }
+  function skyMarkLayout(el){
+    var K=el.__mk; if(!K) return;
+    var W=K.box.clientWidth, rh=el.querySelector('.sky-ridge').offsetHeight; if(!W || !rh || W===K.w) return; K.w=W;
+    var g=skyGeom(), rowH=28, rows=[rh+8, rh+8+rowH], used=[[],[]], N=STATIONS.length;
+    var order=STATIONS.map(function(s,i){ return i; }).sort(function(a,b){
+      function pr(i){ var s=STATIONS[i]; return (i===0||i===N-1)?0 : s.crew===1?1 : (s.crew||s.bag)?2 : 3; }
+      return pr(a)-pr(b) || a-b; });
+    order.forEach(function(i){
+      var s=STATIONS[i], x=s.mi/COURSE_MI*W, yd=g.Y(elevAt(Math.min(s.mi,COURSE_MI-0.01)))/g.H*rh;
+      var d=K.dots[i], lab=K.labs[i], st=K.stems[i];
+      var xd=Math.max(7,Math.min(W-7,x));
+      d.style.left=xd.toFixed(1)+'px'; d.style.top=yd.toFixed(1)+'px';
+      lab.hidden=false; var w=lab.offsetWidth, l=x-w/2, al='';
+      if(l<4){ l=Math.max(2,x-6); al=' al'; } else if(l+w>W-4){ l=Math.min(W-w-2,x-w+6); al=' ar'; }
+      var r=-1;
+      for(var k=0;k<2&&r<0;k++){ if(!used[k].some(function(u){ return l<u[1]+10 && l+w>u[0]-10; })) r=k; }
+      st.style.left=xd.toFixed(1)+'px'; st.style.top=(yd+6).toFixed(1)+'px';
+      if(r<0){ lab.hidden=true; st.style.height=Math.max(0,rh-yd-6).toFixed(1)+'px'; st.classList.add('short'); return; }
+      used[r].push([l,l+w]); st.classList.remove('short');
+      lab.className=lab.className.replace(/ a[lr]/g,'')+al;
+      lab.style.left=l.toFixed(1)+'px'; lab.style.top=rows[r]+'px';
+      st.style.height=Math.max(0,rows[r]-yd-8).toFixed(1)+'px';
+    });
   }
   /* ── Motion ─────────────────────────────────────────────────────────
      One number moves: the mile the sky is showing. The gold trail, the
@@ -70,6 +122,8 @@
       lamp.style.left=(d/COURSE_MI*100).toFixed(3)+'%';
       lamp.style.top=(g.Y(elevAt(d))/g.H*100).toFixed(3)+'%';
     }
+    if(el.__mk){ var lit=T.has?D+0.05:-1;
+      el.__mk.dots.forEach(function(dt,i){ var on=STATIONS[i].mi<=lit; if(dt.__on!==on){ dt.__on=on; dt.classList.toggle('past',on); el.__mk.labs[i].classList.toggle('past',on); } }); }
     var p=M.sun.x;
     el.style.setProperty('--s', Math.sin(Math.PI*Math.max(0,Math.min(1,p))).toFixed(4));
     el.style.setProperty('--x', (84+9*p).toFixed(2)+'%');
@@ -103,7 +157,8 @@
     if(el.className!==cls) el.className=cls;
     if(document.body.dataset.sky!==s.ph) document.body.dataset.sky=s.ph;
     var inn=el.querySelector('.sky-in'), html=parts&&parts.sky||'';
-    if(el.__t!==html){ el.__t=html; inn.innerHTML=html; skyDigits(el); }
+    if(el.__t!==html){ el.__t=html; inn.innerHTML=html; if(parts&&parts.noroll) el.__dg=null; else skyDigits(el); }
+    skyMarkLayout(el);
     var P=parts&&parts.pos, t=parts&&parts.t, lamp=el.querySelector('.sky-lamp'), pin=el.querySelector('.sky-pin');
     var rb=el.querySelector('#'+el.id+'B rect');
     var has=!!(P && P.pos!=null && P.state!=='pre');
@@ -124,6 +179,10 @@
     if(SKY_RM.matches){ M.sun.x=s.p; M.sun.v=0; skyDraw(el); }
     else { skyDraw(el); skyTick(el); }
 
+    if(el.__mk){ var ti=t?t.si:-1;
+      el.__mk.dots.forEach(function(dt,i){ dt.classList.toggle('tgt', i===ti); });
+      el.__mk.labs.forEach(function(lb,i){ lb.classList.toggle('tgt', i===ti); });
+      t=null; }
     pin.hidden=!t;
     if(t){ var ts=STATIONS[t.si], f=ts.mi/COURSE_MI;
       pin.style.left=(Math.max(1.5,Math.min(98.5,f*100))).toFixed(2)+'%'; pin.style.top=(g.Y(elevAt(Math.min(ts.mi,COURSE_MI-0.05)))/g.H*100).toFixed(2)+'%';
