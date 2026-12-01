@@ -18,14 +18,27 @@
     return { ph:ph, sun:up, p:Math.max(0,Math.min(1,p)) };
   }
   var SKYG=null;
+  /* The course is inset from the screen edges by SKY_PAD on each side, so the
+     start and finish are never under the edge of the window; a flat lead-in
+     and lead-out carry the line to the edges, like the road into town. */
+  var SKY_PAD=0.04;
+  function skyF(mi){ return SKY_PAD+(1-2*SKY_PAD)*Math.max(0,Math.min(COURSE_MI,mi))/COURSE_MI; }
+  function skyMi(f){ return Math.max(0,Math.min(COURSE_MI,(f-SKY_PAD)/(1-2*SKY_PAD)*COURSE_MI)); }
+  /* the sky is full-bleed, but 100vw includes a desktop scrollbar; size it to what is visible */
+  function skyVW(){ var de=document.documentElement, v=de.clientWidth+'px';
+    if(de.style.getPropertyValue('--vw')!==v) de.style.setProperty('--vw', v); }
+  skyVW(); window.addEventListener('resize', skyVW);
+  /* a scrollbar appearing changes the visible width without a resize event */
+  if(window.ResizeObserver) new ResizeObserver(skyVW).observe(document.documentElement);
   function skyGeom(){
     if(SKYG) return SKYG;
     var lo=1e9, hi=-1e9, i; for(i=0;i<PROFILE.length;i++){ lo=Math.min(lo,PROFILE[i][1]); hi=Math.max(hi,PROFILE[i][1]); }
     var W=1000, H=300, top=64, base=232, stepN=Math.max(1,Math.floor(PROFILE.length/420)), pts=[];
-    function X(mi){ return mi/COURSE_MI*W; }
+    function X(mi){ return skyF(mi)*W; }
     function Y(ft){ return base-(ft-lo)/(hi-lo)*(base-top); }
     for(i=0;i<PROFILE.length;i+=stepN) pts.push([X(PROFILE[i][0]), Y(PROFILE[i][1])]);
     var lp=PROFILE[PROFILE.length-1]; pts.push([X(lp[0]), Y(lp[1])]);
+    pts.unshift([0, Y(PROFILE[0][1])]); pts.push([W, Y(lp[1])]);
     function path(P){ return 'M'+P.map(function(p){ return p[0].toFixed(1)+' '+p[1].toFixed(1); }).join('L'); }
     var line=path(pts);
     /* a second range behind: the same mountains seen from the other side */
@@ -52,19 +65,22 @@
      point. Labels take two rows; when neither row has room the dot stays
      and the label goes, ends and crew stops first in the queue. Tapping a
      dot or label opens that station's sheet. */
+  var SKY_FLAG_ST='<svg class="flag" viewBox="0 0 20 24"><path class="pole" d="M4 2.5V24"/><path class="cloth" d="M5 3.5l12 4.2L5 12z"/></svg>',
+      SKY_FLAG_FIN='<svg class="flag" viewBox="0 0 20 24"><path class="pole" d="M4 2.5V24"/><rect class="chk-b" x="5" y="3" width="12" height="9" rx=".6"/>'+
+        '<path class="chk-w" d="M5 3h4v3H5zM13 3h4v3h-4zM9 6h4v3H9zM5 9h4v3H5zM13 9h4v3h-4z"/></svg>';
   function skyMarks(el){
     var g=skyGeom(), ridge=el.querySelector('.sky-ridge'), html='', hi=0, i;
     for(i=1;i<PROFILE.length;i++) if(PROFILE[i][1]>PROFILE[hi][1]) hi=i;
     STATIONS.forEach(function(s,i){
       var crew=s.crew===1?'crew':s.crew===2?'crew on foot':s.crew===3?'drop-off':'', bits=[s.mi.toFixed(1)];
       if(crew) bits.push('<em>'+crew+'</em>'); if(s.bag) bits.push('bag');
-      var k=(s.crew===1?' c':'')+(i===0||i===STATIONS.length-1?' end':'');
+      var last=i===STATIONS.length-1, k=(s.crew===1?' c':'')+(i===0?' end st':last?' end fin':'');
       html+='<i class="mk-stem" data-k="'+i+'"></i>'+
-        '<button class="mk-dot'+k+'" data-si="'+i+'" aria-label="'+esc(s.name)+', mile '+s.mi.toFixed(1)+'"></button>'+
+        '<button class="mk-dot'+k+'" data-si="'+i+'" aria-label="'+esc(s.name)+', mile '+s.mi.toFixed(1)+'">'+(i===0?SKY_FLAG_ST:last?SKY_FLAG_FIN:'')+'</button>'+
         '<button class="mk-lab'+k+'" data-si="'+i+'" tabindex="-1">'+esc(s.name.replace(/\s+—.*$/,''))+'<small>'+bits.join(' · ')+'</small></button>';
     });
     var hp=PROFILE[hi];
-    html+='<span class="mk-hi" style="left:'+(hp[0]/COURSE_MI*100).toFixed(2)+'%;top:'+(g.Y(hp[1])/g.H*100).toFixed(2)+'%"><b>'+ft(hp[1])+' ft</b></span>';
+    html+='<span class="mk-hi" style="left:'+(skyF(hp[0])*100).toFixed(2)+'%;top:'+(g.Y(hp[1])/g.H*100).toFixed(2)+'%"><b>'+ft(hp[1])+' ft</b></span>';
     var box=document.createElement('div'); box.className='sky-mk'; box.innerHTML=html; ridge.appendChild(box);
     var ax=document.createElement('div'); ax.className='sky-axis'; el.appendChild(ax);
     el.__mk={ box:box, w:0,
@@ -81,7 +97,7 @@
       function pr(i){ var s=STATIONS[i]; return (i===0||i===N-1)?0 : s.crew===1?1 : (s.crew||s.bag)?2 : 3; }
       return pr(a)-pr(b) || a-b; });
     order.forEach(function(i){
-      var s=STATIONS[i], x=s.mi/COURSE_MI*W, yd=g.Y(elevAt(Math.min(s.mi,COURSE_MI-0.01)))/g.H*rh;
+      var s=STATIONS[i], x=skyF(s.mi)*W, yd=g.Y(elevAt(Math.min(s.mi,COURSE_MI-0.01)))/g.H*rh;
       var d=K.dots[i], lab=K.labs[i], st=K.stems[i];
       var xd=Math.max(7,Math.min(W-7,x));
       d.style.left=xd.toFixed(1)+'px'; d.style.top=yd.toFixed(1)+'px';
@@ -119,7 +135,7 @@
     rd.setAttribute('width', T.has ? g.X(Math.max(0,D)).toFixed(1) : 0);
     if(!lamp.hidden){
       var d=Math.max(0,Math.min(COURSE_MI,D));
-      lamp.style.left=(d/COURSE_MI*100).toFixed(3)+'%';
+      lamp.style.left=(skyF(d)*100).toFixed(3)+'%';
       lamp.style.top=(g.Y(elevAt(d))/g.H*100).toFixed(3)+'%';
     }
     if(el.__mk){ var lit=T.has?D+0.05:-1;
@@ -152,7 +168,7 @@
     b.innerHTML=out;
   }
   function skyPaint(el, m, parts){
-    if(!el) return; skyBuild(el);
+    if(!el) return; skyVW(); skyBuild(el);
     var g=skyGeom(), s=skyAt(m), cls='sky sky-'+s.ph+(s.sun?' sun':' moon');
     if(el.className!==cls) el.className=cls;
     if(document.body.dataset.sky!==s.ph) document.body.dataset.sky=s.ph;
@@ -184,7 +200,7 @@
       el.__mk.labs.forEach(function(lb,i){ lb.classList.toggle('tgt', i===ti); });
       t=null; }
     pin.hidden=!t;
-    if(t){ var ts=STATIONS[t.si], f=ts.mi/COURSE_MI;
+    if(t){ var ts=STATIONS[t.si], f=skyF(ts.mi);
       pin.style.left=(Math.max(1.5,Math.min(98.5,f*100))).toFixed(2)+'%'; pin.style.top=(g.Y(elevAt(Math.min(ts.mi,COURSE_MI-0.05)))/g.H*100).toFixed(2)+'%';
       pin.className='sky-pin'+(f>0.66?' r':'');
       var nm=shortName(ts); if(pin.firstChild.textContent!==nm){ pin.firstChild.textContent=nm; if(!first&&!SKY_RM.matches){ pin.classList.remove('pin-in'); void pin.offsetWidth; pin.classList.add('pin-in'); } } }
