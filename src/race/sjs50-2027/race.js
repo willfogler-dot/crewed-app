@@ -17,7 +17,7 @@ var RACE = {
   limit: 960,
   sun: { rise:'5:46 am', set:'8:35 pm', dark:'9:06 pm' },
   measured: { mi:48.9, up:12508, down:12511 },
-  pacing: { climbFt: 900 },
+  pacing: { climbFt: 250, fade: 0.6 },   /* fitted to the 2016 GPX recording (15:06 finish): RMS 9 min over 7 stations, one runner */
   runner: { division:'50 mile' },
   demoPeople: [
     { id:'d1', name:'Crew 1', role:'crew', stops:[1,2,4,5] },
