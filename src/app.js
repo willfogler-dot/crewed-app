@@ -43,7 +43,7 @@
     ls(KEY+'gearov',JSON.stringify(S.gearOverride||{}));
     ls(KEY+'paceov',JSON.stringify(S.paceOv||{}));
     ls(KEY+'fuelov',JSON.stringify(S.fuelOv||{}));
-    ls(KEY+'strat',JSON.stringify(S.strat||null)); ls(KEY+'goalfin',JSON.stringify(S.goalFin||null)); ls(KEY+'legadj',JSON.stringify(S.legAdj||null)); }
+    ls(KEY+'strat',JSON.stringify(S.strat||null)); ls(KEY+'goalfin',JSON.stringify(S.goalFin||null)); ls(KEY+'legadj',JSON.stringify(S.legAdj||null)); ls(KEY+'dwellat',JSON.stringify(S.dwellAt||null)); }
 
   var fT = new Intl.DateTimeFormat('en-US',{timeZone:RACE.tz,hour:'numeric',minute:'2-digit'});
   var fD = new Intl.DateTimeFormat('en-US',{timeZone:RACE.tz,weekday:'short'});
@@ -4731,7 +4731,7 @@
   function sharedOut(){
     return { people:S.people, aidOv:S.aidOv, secOv:S.secOv, driveOv:S.driveOv, notes:S.notes, custom:S.custom, atomWho:S.atomWho,
              bib:S.bib||'', plan:S.plan, paceOv:S.paceOv||{}, fuelOv:S.fuelOv||{},
-             strat:S.strat||null, goalFin:S.goalFin||null, legAdj:S.legAdj||null };
+             strat:S.strat||null, goalFin:S.goalFin||null, legAdj:S.legAdj||null, dwellAt:S.dwellAt||null };
   }
   function sharedIn(o){
     if(!o||typeof o!=='object') return false;
@@ -4749,6 +4749,7 @@
     if('strat' in o) S.strat=o.strat||undefined;
     if('goalFin' in o) S.goalFin=o.goalFin||undefined;
     if('legAdj' in o) S.legAdj=o.legAdj||undefined;
+    if('dwellAt' in o) S.dwellAt=o.dwellAt||undefined;
     return true;
   }
   function whoAmI(){
@@ -4974,7 +4975,7 @@
   if(!Array.isArray(S.people)) S.people=(!(SUPA&&SUPA.url)&&RACE.demoPeople)?RACE.demoPeople.filter(function(p){ return HAS_PACERS||p.role!=='pacer'; }).map(function(p){ return JSON.parse(JSON.stringify(p)); }):[];
   S.gearAdd=jget(KEY+'gearadd',{}); S.gearRemoved=jget(KEY+'gearrm',{}); S.gearOverride=jget(KEY+'gearov',{});
   S.paceOv=jget(KEY+'paceov',{}); S.fuelOv=jget(KEY+'fuelov',{});
-  S.strat=jget(KEY+'strat',null)||undefined; S.goalFin=jget(KEY+'goalfin',null)||undefined; S.legAdj=jget(KEY+'legadj',null)||undefined;
+  S.strat=jget(KEY+'strat',null)||undefined; S.goalFin=jget(KEY+'goalfin',null)||undefined; S.legAdj=jget(KEY+'legadj',null)||undefined; S.dwellAt=jget(KEY+'dwellat',null)||undefined;
   S.notes=jget(KEY+'notes',{}); S.splits=jget(KEY+'splits',{}); S.aidOv=jget(KEY+'aidov',{});
   S.secOv=jget(KEY+'secov',{}); S.driveOv=jget(KEY+'driveov',{});
   /* section notes used to be a single unlabelled box called "Your notes",
