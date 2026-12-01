@@ -2213,10 +2213,10 @@ body.on-now .nav:not(.stuck){background:transparent;-webkit-backdrop-filter:none
 .pl-nav .pl-strip{flex:1;min-width:0;margin:0;padding:2px 2px 6px}
 .pl-strip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
 .pl-strip::-webkit-scrollbar{height:6px}.pl-strip::-webkit-scrollbar-thumb{background:var(--hair-2);border-radius:9px}
-.pl-chip{flex:1 0 auto;scroll-snap-align:center;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:7px;align-items:center;
+.pl-chip{flex:1 0 auto;scroll-snap-align:center;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:7px;align-items:center;
   min-width:96px;max-width:160px;padding:7px 18px 7px 8px;border:0;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--hair);
   font:inherit;color:var(--text);text-align:left;cursor:pointer;position:relative}
-.pl-chip span{grid-row:1/3;width:20px;height:20px;border-radius:50%;background:var(--fill-2);font-size:11px;font-weight:750;display:grid;place-items:center}
+.pl-chip span{grid-row:1/4;width:20px;height:20px;border-radius:50%;background:var(--fill-2);font-size:11px;font-weight:750;display:grid;place-items:center}
 .pl-chip b{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl-chip s{text-decoration:none;font-size:11.5px;color:var(--text-3);font-weight:600}
 .pl-chip::after{content:"";position:absolute;right:7px;top:7px;width:6px;height:6px;border-radius:50%}
@@ -2247,6 +2247,19 @@ body.on-now .nav:not(.stuck){background:transparent;-webkit-backdrop-filter:none
 .pl-slide .pl-det{margin-left:34px}
 @media (max-width:520px){ .pl-ctl,.pl-slide .pl-det{margin-left:0} .pl-ctl .pl-cut{margin-left:0} .pl-arr{width:34px;height:34px} }
 @media (prefers-reduced-motion:reduce){ .pl-slide.in-r,.pl-slide.in-l{animation:none} }
+
+.pl-chip .pl-chm{font-size:10.5px;font-weight:600;opacity:.85}
+.pl-cum{margin:14px 0 0 34px;padding:12px 14px;border-radius:14px;background:var(--fill)}
+.pl-cum>.lbl{display:block;font-size:12px;font-weight:650;color:var(--text-3);margin-bottom:8px}
+.pl-cms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pl-cmh{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:650;color:var(--text-2)}
+.pl-cmh b{font-size:15px;font-weight:750;color:var(--text);font-variant-numeric:tabular-nums}
+.pl-cmb{height:6px;border-radius:99px;background:var(--hair);margin:5px 0 4px;overflow:hidden}
+.pl-cmb i{display:block;height:100%;border-radius:99px;transition:width .3s cubic-bezier(.32,.72,0,1)}
+.pl-cm.d .pl-cmb i{background:#7FB08E} .pl-cm.u .pl-cmb i{background:#D9925A} .pl-cm.t .pl-cmb i{background:#7D93C4}
+.pl-cm s{text-decoration:none;font-size:11.5px;color:var(--text-3);font-weight:600;font-variant-numeric:tabular-nums}
+.pl-cmn{margin:9px 0 0;font-size:12px;color:var(--text-3)}
+@media (max-width:520px){ .pl-cum{margin-left:0} .pl-cms{gap:10px} .pl-cmh{flex-direction:column;align-items:flex-start;gap:0} }
 </style>
 </head>
 <body>
@@ -9350,11 +9363,29 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
   var PL_IDX=1, PL_LAST=1;
   function nm(s){ return s.name.replace(/\s+—.*$/,''); }
   function cutState(B, i, m){ if(B.cut==null) return null; var t=i<NST?depOf(m,i):m[i], mar=B.cut-t; return { mar:mar, c:mar<0?' no':mar<60?' warn':' ok' }; }
+  var TOTUP=null;
+  function totUp(){ if(TOTUP==null){ TOTUP=0; for(var i=1;i<=NST;i++) TOTUP+=STATIONS[i].gain||0; } return TOTUP; }
+  function upTo(i){ var t=0; for(var j=1;j<=i;j++) t+=STATIONS[j].gain||0; return t; }
+  function kft(v){ return v>=1000 ? (v/1000).toFixed(1).replace(/\.0$/,'')+'k' : String(Math.round(v)); }
+  /* how much of the race is behind the runner at station i: distance, climbing, time */
+  function plCumHTML(i, m){
+    var B=STATIONS[i], fm=STATIONS[NST].mi, up=upTo(i), tu=totUp(), fin=m[NST];
+    var down=Math.max(0, up-(B.elev-STATIONS[0].elev));
+    function bar(lbl, val, of, pct, cls){
+      return '<div class="pl-cm'+cls+'"><div class="pl-cmh"><span>'+lbl+'</span><b>'+Math.round(pct*100)+'%</b></div>'+
+        '<div class="pl-cmb"><i style="width:'+(Math.max(0,Math.min(1,pct))*100).toFixed(1)+'%"></i></div>'+
+        '<s>'+val+' / '+of+'</s></div>'; }
+    return '<div class="pl-cum"><span class="lbl">Through '+esc(nm(B))+'</span><div class="pl-cms">'+
+      bar('Distance', B.mi.toFixed(1), fm.toFixed(1)+' mi', B.mi/fm, ' d')+
+      bar('Climbing', kft(up), kft(tu)+' ft', tu?up/tu:0, ' u')+
+      bar('Time', dur(m[i]), hm(fin), fin?m[i]/fin:0, ' t')+
+      '</div><p class="pl-cmn">'+ft(down)+' ft of descent so far · '+ft(tu-up)+' ft of climbing and '+(fm-B.mi).toFixed(1)+' mi to go</p></div>';
+  }
   function plStripHTML(m){
     var h='';
     for(var i=1;i<=NST;i++){
       var B=STATIONS[i], cs=cutState(B,i,m);
-      h+='<button class="pl-chip'+(i===PL_IDX?' on':'')+(cs?cs.c:'')+'" data-jump="'+i+'"><span>'+i+'</span><b>'+esc(nm(B))+'</b><s class="num">'+clk(m[i])+'</s></button>';
+      h+='<button class="pl-chip'+(i===PL_IDX?' on':'')+(cs?cs.c:'')+'" data-jump="'+i+'"><span>'+i+'</span><b>'+esc(nm(B))+'</b><s class="num">'+clk(m[i])+'</s><s class="num pl-chm">mi '+B.mi.toFixed(1)+' · ↑'+kft(upTo(i))+'</s></button>';
     }
     return h;
   }
@@ -9366,6 +9397,7 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
         '<span class="pl-to"><s class="pl-from">'+esc(nm(A))+' to</s><b>'+esc(nm(B))+'</b>'+
           '<s>'+d.toFixed(1)+' mi · ↑'+ft(x.gain)+' ↓'+ft(x.loss)+' ft · '+pace(d,mv)+'/mi moving</s></span>'+
         '<span class="pl-at"><b class="num">'+clk(m[i])+'</b><s>'+(last?dur(m[i])+' finish':'leave '+clk(depOf(m,i))+' · '+dur(m[i])+' in')+'</s></span></div>'+
+      plCumHTML(i, m)+
       '<div class="pl-ctl">'+
         '<div class="pl-cg"><span class="lbl">'+modeLabel(PL_MODE)+'</span><div class="pl-nudge">'+
           '<button data-nudge="'+i+':-1" aria-label="Faster">−</button>'+
