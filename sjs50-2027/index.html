@@ -2198,6 +2198,49 @@ body.on-now .nav:not(.stuck){background:transparent;-webkit-backdrop-filter:none
 .pl-secsub{font-size:12px!important;color:var(--text-3)}
 .pl-src{font-size:11px;color:var(--text-3);margin:10px 0 0}
 @media (max-width:420px){ .pl-grid{grid-template-columns:repeat(2,1fr)} .pl-det{margin-left:0} }
+
+/* planner: bigger on desktop, legs as a card carousel */
+@media (min-width:900px){
+  .sh.sh-wide{max-width:min(1140px,94vw);max-height:92vh;height:92vh}
+  .pl-cols{display:grid;grid-template-columns:minmax(330px,380px) minmax(0,1fr);gap:28px;align-items:start}
+  .pl-left{position:sticky;top:52px}
+  .pl-right>.pl-h:first-child{margin-top:0}
+  .sh-wide .pl-intro{max-width:640px}
+}
+.pl-strip{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;margin:0 -2px 6px;scrollbar-width:thin}
+.pl-strip::-webkit-scrollbar{height:6px}.pl-strip::-webkit-scrollbar-thumb{background:var(--hair-2);border-radius:9px}
+.pl-chip{flex:none;scroll-snap-align:center;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:7px;align-items:center;
+  min-width:96px;max-width:160px;padding:7px 18px 7px 8px;border:0;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--hair);
+  font:inherit;color:var(--text);text-align:left;cursor:pointer;position:relative}
+.pl-chip span{grid-row:1/3;width:20px;height:20px;border-radius:50%;background:var(--fill-2);font-size:11px;font-weight:750;display:grid;place-items:center}
+.pl-chip b{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-chip s{text-decoration:none;font-size:11.5px;color:var(--text-3);font-weight:600}
+.pl-chip::after{content:"";position:absolute;right:7px;top:7px;width:6px;height:6px;border-radius:50%}
+.pl-chip.ok::after{background:var(--ok)} .pl-chip.warn::after{background:var(--signal)} .pl-chip.no::after{background:var(--red)}
+.pl-chip.on{background:var(--text);color:var(--bg);box-shadow:none}
+.pl-chip.on s{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.pl-chip.on span{background:color-mix(in srgb,var(--bg) 22%,transparent)}
+.pl-car{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:10px;align-items:start}
+.pl-arr{position:sticky;top:120px;margin-top:40px;width:40px;height:40px;border:0;border-radius:50%;background:var(--card);box-shadow:var(--e2),inset 0 0 0 1px var(--hair);
+  display:grid;place-items:center;cursor:pointer;color:var(--text)}
+.pl-arr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pl-arr:disabled{opacity:.3;cursor:default}
+.pl-arr:not(:disabled):active{transform:scale(.92)}
+.pl-slide{min-width:0;touch-action:pan-y}
+.pl-slide.in-r{animation:plInR .3s cubic-bezier(.32,.72,0,1)}
+.pl-slide.in-l{animation:plInL .3s cubic-bezier(.32,.72,0,1)}
+@keyframes plInR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes plInL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.pl-from{font-size:11.5px!important}
+.pl-slide .pl-l1{cursor:default}
+@media (max-width:640px){
+  .pl-car{grid-template-columns:1fr 1fr;grid-template-areas:"p n" "s s";gap:8px}
+  .pl-car>.pl-arr:first-child{grid-area:p;justify-self:start}
+  .pl-car>.pl-arr:last-child{grid-area:n;justify-self:end}
+  .pl-slide{grid-area:s}
+  .pl-arr{position:static;margin:0;width:44px;height:36px;border-radius:12px}
+}
+@media (prefers-reduced-motion:reduce){ .pl-slide.in-r,.pl-slide.in-l{animation:none} }
 </style>
 </head>
 <body>
@@ -5905,6 +5948,7 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
     }
   }
   function sheet(title, html){
+    shEl.classList.remove('sh-wide');
     shEl.innerHTML='<div class="sh-top"><div class="grip"></div>'+
       '<button class="sh-x" id="shX"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
       (title?'<h2 style="margin:2px 0 12px;padding-right:38px">'+esc(title)+'</h2>':'')+html;
@@ -9295,27 +9339,49 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
       (a?'<span>'+(a>0?'+':'−')+dur(Math.abs(a))+' from nudges</span>':'')+'</div>'+
       '<p class="pl-dark">'+plDark(m)+'</p>';
   }
-  var PL_OPEN={};
-  function plLegsHTML(k){
-    var m=planGen(k), adj=legAdjFor(k), h='';
+  /* Legs are cards, one at a time, with the terrain open. A strip of every
+     stop above them is the overview and the way to jump; arrows, swipe and
+     the arrow keys move between them. */
+  var PL_IDX=1, PL_LAST=1;
+  function plStripHTML(m){
+    var h='';
     for(var i=1;i<STATIONS.length;i++){
-      var A=STATIONS[i-1], B=STATIONS[i], lm=m[i]-m[i-1], d=B.mi-A.mi, cut=B.cut, n=+adj[i]||0, x=legStats(i), op=!!PL_OPEN[i];
-      var mar=cut!=null?cut-m[i]:null, cls=mar==null?'':mar<0?' no':mar<60?' warn':' ok';
-      h+='<div class="pl-leg'+(mar!=null&&mar<0?' bad':'')+(op?' open':'')+'">'+
-        '<button class="pl-l1" data-open="'+i+'" aria-expanded="'+op+'"><span class="pl-n">'+i+'</span>'+
-          '<span class="pl-to"><b>'+esc(B.name.replace(/\s+—.*$/,''))+'</b><s>'+d.toFixed(1)+' mi · ↑'+ft(x.gain)+' ↓'+ft(x.loss)+' ft · '+pace(d,lm)+'/mi</s></span>'+
-          '<span class="pl-at"><b class="num">'+clk(m[i])+'</b><s>'+dur(m[i])+' in</s></span>'+
-          '<svg class="pl-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>'+
-        '<div class="pl-l2"><div class="pl-nudge">'+
-            '<button data-nudge="'+i+':-1" aria-label="Faster">−</button>'+
-            '<button class="pl-val num" data-edit="'+i+'" aria-label="Edit">'+modeVal(PL_MODE,i,m)+(PL_MODE==='pace'?'<small>/mi</small>':'')+'</button>'+
-            '<button data-nudge="'+i+':1" aria-label="Slower">+</button>'+
-            (n?'<button class="pl-undo" data-nudge="'+i+':0" aria-label="Reset this leg">'+(n>0?'+':'−')+dur(Math.abs(n))+' ↺</button>':'')+
-          '</div>'+
-          (cut!=null?'<span class="pl-cut'+cls+'">'+(mar<0?dur(-mar)+' past cutoff':dur(mar)+' spare')+'<s>cutoff '+clk(cut)+'</s></span>':'')+
-        '</div>'+(op?legDetailHTML(i):'')+'</div>';
+      var B=STATIONS[i], cut=B.cut, mar=cut!=null?cut-m[i]:null, c=mar==null?'':mar<0?' no':mar<60?' warn':' ok';
+      h+='<button class="pl-chip'+(i===PL_IDX?' on':'')+c+'" data-jump="'+i+'"><span>'+i+'</span><b>'+esc(B.name.replace(/\s+—.*$/,''))+'</b><s class="num">'+clk(m[i])+'</s></button>';
     }
     return h;
+  }
+  function plCardHTML(k, i, m){
+    var adj=legAdjFor(k), A=STATIONS[i-1], B=STATIONS[i], lm=m[i]-m[i-1], d=B.mi-A.mi, cut=B.cut, n=+adj[i]||0, x=legStats(i);
+    var mar=cut!=null?cut-m[i]:null, cls=mar==null?'':mar<0?' no':mar<60?' warn':' ok', N=STATIONS.length-1;
+    return '<div class="pl-leg open'+(mar!=null&&mar<0?' bad':'')+'">'+
+      '<div class="pl-l1"><span class="pl-n">'+i+'</span>'+
+        '<span class="pl-to"><s class="pl-from">'+esc(A.name.replace(/\s+—.*$/,''))+' to</s><b>'+esc(B.name.replace(/\s+—.*$/,''))+'</b>'+
+          '<s>'+d.toFixed(1)+' mi · ↑'+ft(x.gain)+' ↓'+ft(x.loss)+' ft · '+pace(d,lm)+'/mi</s></span>'+
+        '<span class="pl-at"><b class="num">'+clk(m[i])+'</b><s>'+dur(m[i])+' in · leg '+i+' of '+N+'</s></span></div>'+
+      '<div class="pl-l2"><div class="pl-nudge">'+
+          '<button data-nudge="'+i+':-1" aria-label="Faster">−</button>'+
+          '<button class="pl-val num" data-edit="'+i+'" aria-label="Edit">'+modeVal(PL_MODE,i,m)+(PL_MODE==='pace'?'<small>/mi</small>':'')+'</button>'+
+          '<button data-nudge="'+i+':1" aria-label="Slower">+</button>'+
+          (n?'<button class="pl-undo" data-nudge="'+i+':0" aria-label="Reset this leg">'+(n>0?'+':'−')+dur(Math.abs(n))+' ↺</button>':'')+
+        '</div>'+
+        (cut!=null?'<span class="pl-cut'+cls+'">'+(mar<0?dur(-mar)+' past cutoff':dur(mar)+' spare')+'<s>cutoff '+clk(cut)+'</s></span>':'')+
+      '</div>'+legDetailHTML(i)+'</div>';
+  }
+  function plLegsHTML(k){
+    var m=planGen(k), N=STATIONS.length-1;
+    PL_IDX=Math.max(1,Math.min(N,PL_IDX));
+    var dir=PL_IDX>PL_LAST?' in-r':PL_IDX<PL_LAST?' in-l':''; PL_LAST=PL_IDX;
+    return '<div class="pl-strip" id="plStrip">'+plStripHTML(m)+'</div>'+
+      '<div class="pl-car">'+
+        '<button class="pl-arr" data-go="-1" aria-label="Previous leg"'+(PL_IDX<=1?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>'+
+        '<div class="pl-slide'+dir+'" id="plSlide">'+plCardHTML(k, PL_IDX, m)+'</div>'+
+        '<button class="pl-arr" data-go="1" aria-label="Next leg"'+(PL_IDX>=N?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>'+
+      '</div>';
+  }
+  function plGo(to){
+    var N=STATIONS.length-1; to=Math.max(1,Math.min(N,to)); if(to===PL_IDX) return;
+    PL_IDX=to; plPaint();
   }
   function plSlider(id, label, v, min, max, step, lo, hi, word){
     return '<div class="pl-sl"><div class="pl-slh"><b>'+label+'</b><span id="'+id+'W">'+word+'</span></div>'+
@@ -9325,7 +9391,12 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
   function plPaint(){
     var r=shEl; if(!r) return;
     var s=r.querySelector('#plSum'), l=r.querySelector('#plLegs'); if(!s||!l) return;
-    s.innerHTML=plSumHTML(PL_K); l.innerHTML=plLegsHTML(PL_K);
+    s.innerHTML=plSumHTML(PL_K);
+    var st=l.querySelector('#plStrip'), sx=st?st.scrollLeft:0;
+    l.innerHTML=plLegsHTML(PL_K);
+    var st2=l.querySelector('#plStrip'), on=st2&&st2.querySelector('.pl-chip.on');
+    if(st2){ st2.scrollLeft=sx; if(on){ var L=on.offsetLeft, R=L+on.offsetWidth;
+      if(L<st2.scrollLeft+8 || R>st2.scrollLeft+st2.clientWidth-8) st2.scrollTo({ left:L-st2.clientWidth/2+on.offsetWidth/2, behavior:'smooth' }); } }
     var g=r.querySelector('#plGoal'); if(g) g.value=goalBase(PL_K);
   }
 
@@ -9336,6 +9407,7 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
       return '<button data-plk="'+p.k+'"'+(p.k===PL_K?' class="on"':'')+'>'+esc(p.name)+'</button>'; }).join('');
     sheet('Plan your race',
       '<p class="sec pl-intro">Set a finish for each goal, tell it how you race, then nudge any leg. Your crew sees every change.</p>'+
+      '<div class="pl-cols"><div class="pl-left">'+
       '<div class="seg pl-tabs">'+tabs+'</div>'+
       '<div class="card pl-card">'+
         '<div id="plSum"></div>'+
@@ -9349,16 +9421,18 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
         plSlider('plClimb','Climbing', climbToV(st.climbFt), 0, 100, 1, 'Climbs cost me', 'Strong climber', climbWord(st.climbFt))+
         plSlider('plDwell','Aid stations', st.dwell, 0, 15, 1, 'In and out', '15 min each', dwellWord(st.dwell))+
       '</div>'+
-      '<h3 class="pl-h">Leg by leg <span>tap a leg for the terrain</span></h3>'+
+      '</div><div class="pl-right">'+
+      '<h3 class="pl-h">Leg by leg <span>arrows, swipe or ← →</span></h3>'+
       '<div class="pl-mode"><span>Plan by</span><div class="seg">'+
         [['time','Leg time'],['pace','Pace'],['clock','Arrive by']].map(function(o){
           return '<button data-plmode="'+o[0]+'"'+(PL_MODE===o[0]?' class="on"':'')+'>'+o[1]+'</button>'; }).join('')+
       '</div></div>'+
       '<p class="pl-hint" id="plHint"></p>'+
       '<div class="pl-legs" id="plLegs"></div>'+
+      '</div></div>'+
       '<div class="btn-row pl-foot"><button class="btn" id="plDone">Done</button>'+
         '<button class="btn ghost sm" id="plReset">Reset to the race defaults</button></div>');
-    var r=shEl; plPaint();
+    var r=shEl; r.classList.add('sh-wide'); PL_LAST=PL_IDX; plPaint();
     function touchGoal(v){ S.goalFin=S.goalFin||{}; S.goalFin[PL_K]=v; plPaint(); plCommit([PL_K]); }
     r.querySelector('#plGoal').oninput=function(e){ touchGoal(+e.target.value); };
     r.querySelectorAll('[data-gstep]').forEach(function(b){ b.onclick=function(){
@@ -9402,14 +9476,28 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
     }
     r.querySelector('#plLegs').onclick=function(e){
       var ed=e.target.closest('[data-edit]'); if(ed){ editLeg(ed); return; }
-      var o=e.target.closest('[data-open]');
-      if(o){ var oi=+o.dataset.open; PL_OPEN[oi]=!PL_OPEN[oi]; plPaint(); return; }
+      var go=e.target.closest('[data-go]'); if(go){ plGo(PL_IDX+(+go.dataset.go)); return; }
+      var jp=e.target.closest('[data-jump]'); if(jp){ plGo(+jp.dataset.jump); return; }
       var b=e.target.closest('[data-nudge]'); if(!b) return;
       var p=b.dataset.nudge.split(':'), i=+p[0], dir=+p[1], m=planGen(PL_K), lm=m[i]-m[i-1];
       if(dir===0){ setLeg(PL_K, i, baseLegs(PL_K)[i]); }
       else { var nv=lm+dir*modeStep(PL_MODE,i); if(nv>=5) setLeg(PL_K, i, nv); }
       plPaint(); plCommit([PL_K]);
     };
+    /* swipe the card sideways; vertical drags still scroll the sheet */
+    var legs=r.querySelector('#plLegs'), sw=null;
+    legs.addEventListener('pointerdown', function(e){
+      if(e.pointerType==='mouse' || e.target.closest('button,input')) return; sw={ x:e.clientX, y:e.clientY }; });
+    legs.addEventListener('pointerup', function(e){
+      if(!sw) return; var dx=e.clientX-sw.x, dy=e.clientY-sw.y; sw=null;
+      if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.5) plGo(PL_IDX+(dx<0?1:-1)); });
+    legs.addEventListener('pointercancel', function(){ sw=null; });
+    if(!openPlanner.keys){ openPlanner.keys=1;
+      document.addEventListener('keydown', function(e){
+        if(!shEl.classList.contains('sh-wide') || !modal.classList.contains('on')) return;
+        if(e.target && /input|textarea/i.test(e.target.tagName)) return;
+        if(e.key==='ArrowRight'){ plGo(PL_IDX+1); e.preventDefault(); } else if(e.key==='ArrowLeft'){ plGo(PL_IDX-1); e.preventDefault(); }
+      }); }
     r.querySelector('#plDone').onclick=closeSheet;
     r.querySelector('#plReset').onclick=function(){ plReset(); openPlanner(PL_K); };
   }
