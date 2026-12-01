@@ -2549,6 +2549,7 @@
     }
   }
   function sheet(title, html){
+    shEl.classList.remove('sh-wide');
     shEl.innerHTML='<div class="sh-top"><div class="grip"></div>'+
       '<button class="sh-x" id="shX"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
       (title?'<h2 style="margin:2px 0 12px;padding-right:38px">'+esc(title)+'</h2>':'')+html;
