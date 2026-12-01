@@ -234,6 +234,59 @@
       '<button class="btn tint sm" id="nwSend">'+nico('send')+'Send an update</button></div></section>';
   }
 
+  /* ── race-day preview ──────────────────────────────────────────────
+     Before the gun, the countdown has nothing to show on the ridge. Press
+     play, or drag along it, and the lamp walks the course at the chosen
+     plan's pace while the sky turns through the day it would really be:
+     the clock is the plan's time at that mile. Nothing is saved. */
+  var PREV=null;
+  var PI_PLAY='<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
+      PI_PAUSE='<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>',
+      PI_X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';
+  function prevName(){ var p=PLANS.filter(function(x){ return x.k===S.plan; })[0]; return p?p.name:'plan'; }
+  function prevHTML(){
+    var mi=PREV.mi, m=minsAtMile(mi), nx=null, i;
+    for(i=0;i<STATIONS.length;i++) if(STATIONS[i].mi>=mi-0.15){ nx=STATIONS[i]; break; }
+    var at=nx && Math.abs(nx.mi-mi)<0.15, sub;
+    if(!nx) sub='';
+    else if(at) sub=(nx===STATIONS[STATIONS.length-1]?'Finish line':'At <b>'+esc(shortName(nx))+'</b>')+(nx.cut!=null?', cutoff '+clk(nx.cut):'');
+    else sub='<b>'+esc(shortName(nx))+'</b> in '+(nx.mi-mi).toFixed(1)+' mi'+(nx.cut!=null?', cutoff '+clk(nx.cut):'');
+    return '<p class="sky-k">'+esc(prevName())+' pace, '+dur(m)+' in</p>'+
+      '<h1 class="sky-place">Mile '+mi.toFixed(1)+', '+ft(elevAt(mi))+' ft</h1>'+
+      '<div class="sky-eta">'+bigClock(m)+'</div>'+
+      '<p class="sky-sub">'+sub+'</p>'+
+      '<div class="sky-ctl"><button class="sky-btn" data-prev="'+(PREV.play?'pause':'play')+'">'+(PREV.play?PI_PAUSE+'Pause':PI_PLAY+(mi>=COURSE_MI-0.01?'Replay':'Play'))+'</button>'+
+      '<button class="sky-btn ic" data-prev="exit" aria-label="Back to the countdown">'+PI_X+'</button></div>';
+  }
+  function prevRender(){ if(!PREV) return; var ts=performance.now(); if(PREV.rt && ts-PREV.rt<60 && PREV.play) return; PREV.rt=ts; renderNow(); }
+  function prevStep(ts){
+    if(!PREV || !PREV.play) return;
+    var dt=PREV.last?Math.min(0.05,(ts-PREV.last)/1000):0; PREV.last=ts;
+    PREV.mi=Math.min(COURSE_MI, PREV.mi+dt*COURSE_MI/18);
+    if(PREV.mi>=COURSE_MI){ PREV.play=false; PREV.rt=0; renderNow(); return; }
+    prevRender(); requestAnimationFrame(prevStep);
+  }
+  function prevPlay(){ PREV=PREV||{ mi:0 }; if(PREV.mi>=COURSE_MI-0.01) PREV.mi=0; PREV.play=true; PREV.last=0; PREV.rt=0; renderNow(); requestAnimationFrame(prevStep); }
+  function prevMiAt(e, ridge){ var r=ridge.getBoundingClientRect(); return Math.max(0,Math.min(COURSE_MI,(e.clientX-r.left)/r.width*COURSE_MI)); }
+  document.addEventListener('click', function(e){
+    var b=e.target.closest && e.target.closest('#nowSky [data-prev], #nowSky [data-si]'); if(!b) return;
+    if(b.dataset.si!=null){ if(!(PREV && PREV.drag)) openAid(+b.dataset.si); return; }
+    var k=b.dataset.prev;
+    if(k==='play') prevPlay();
+    else if(k==='pause'){ PREV.play=false; PREV.rt=0; renderNow(); }
+    else { PREV=null; renderNow(); }
+  });
+  document.addEventListener('pointerdown', function(e){
+    var ridge=e.target.closest && e.target.closest('#nowSky .sky-ridge'); if(!ridge || livePos().state!=='pre') return;
+    if(e.target.closest('.mk-dot,.mk-lab')) return;
+    PREV=PREV||{ mi:0 }; PREV.play=false; PREV.drag=true; PREV.mi=prevMiAt(e, ridge); PREV.rt=0; renderNow();
+    try{ ridge.setPointerCapture(e.pointerId); }catch(x){}
+    function mv(ev){ PREV.mi=prevMiAt(ev, ridge); prevRender(); }
+    function up(){ ridge.removeEventListener('pointermove', mv); ridge.removeEventListener('pointerup', up); ridge.removeEventListener('pointercancel', up);
+      setTimeout(function(){ if(PREV) PREV.drag=false; }, 0); PREV.rt=0; renderNow(); }
+    ridge.addEventListener('pointermove', mv); ridge.addEventListener('pointerup', up); ridge.addEventListener('pointercancel', up);
+  });
+
   /* ── before the gun ── */
   function preHTML(t){
     var nm=-now(), d=Math.floor(nm/1440), h=Math.floor((nm%1440)/60), m=Math.floor(nm%60);
@@ -244,7 +297,8 @@
     return { sky: '<p class="sky-k">Starts '+esc(RACE.startShort)+'</p>'+
       '<h1 class="sky-place">'+esc(RACE.name)+'</h1>'+
       '<div class="sky-eta count">'+big+'</div>'+
-      '<p class="sky-sub">to go, in '+esc(RACE.place)+'</p>',
+      '<p class="sky-sub">to go, in '+esc(RACE.place)+'</p>'+
+      '<div class="sky-ctl"><button class="sky-btn" data-prev="play">'+PI_PLAY+'Preview race day</button><span class="sky-hint">or drag along the course</span></div>',
      ground: (t&&s?'<section class="nw-win"><div class="nw-facts"><div class="wide"><span class="lbl">Your first stop</span><b>'+esc(t.c?t.c.where:shortName(s))+'</b></div>'+
         '<div><span class="lbl">'+esc(RUNNER)+' due</span><b class="num">'+clkDay(T(s))+'</b></div></div></section>':'')+
       '<section class="nw-after"><h2 class="nw-h">Before race day</h2><div class="nw-list">'+
@@ -259,7 +313,9 @@
   function nowParts(){
     var L=livePos(), t=nowTarget(), P=posInfo();
     var where = P.text ? '<p class="nw-where">'+P.text+'</p>' : '';
-    if(L.state==='pre'){ var pr=preHTML(t); return { sky:pr.sky, ground:where+pr.ground, pos:P, t:t }; }
+    if(L.state==='pre'){ var pr=preHTML(t);
+      if(PREV) return { sky:prevHTML(), ground:pr.ground, pos:{ pos:PREV.mi, state:'moving' }, t:null, m:minsAtMile(PREV.mi), noroll:1 };
+      return { sky:pr.sky, ground:where+pr.ground, pos:P, t:null }; }
     if(L.state==='done')
       return { sky:'<p class="sky-k">Finished, '+COURSE_MI_TXT+' miles</p><h1 class="sky-place">'+esc(RUNNER)+' is done</h1>'+
         '<div class="sky-eta"><b class="num">'+hm(L.at)+'</b><i>hrs</i></div><p class="sky-sub">Crossed the line at '+clkDay(L.at)+'</p>',
@@ -316,7 +372,8 @@
     var parts=nowParts(), sky=document.getElementById('nowSky'), nv=document.getElementById('nav');
     /* the sky runs up underneath the header, so it needs the header's real height */
     if(nv && nv.offsetHeight) document.documentElement.style.setProperty('--navh', nv.offsetHeight+'px');
-    skyPaint(sky, now(), parts);
+    skyPaint(sky, parts.m!=null?parts.m:now(), parts);
+    document.body.classList.toggle('can-prev', livePos().state==='pre');
     var html=parts.ground;
     if(html===NOW_HTML) return;
     NOW_HTML=html; el.innerHTML=html;
