@@ -267,7 +267,7 @@
     prevRender(); requestAnimationFrame(prevStep);
   }
   function prevPlay(){ PREV=PREV||{ mi:0 }; if(PREV.mi>=COURSE_MI-0.01) PREV.mi=0; PREV.play=true; PREV.last=0; PREV.rt=0; renderNow(); requestAnimationFrame(prevStep); }
-  function prevMiAt(e, ridge){ var r=ridge.getBoundingClientRect(); return Math.max(0,Math.min(COURSE_MI,(e.clientX-r.left)/r.width*COURSE_MI)); }
+  function prevMiAt(e, ridge){ var r=ridge.getBoundingClientRect(); return skyMi((e.clientX-r.left)/r.width); }
   document.addEventListener('click', function(e){
     var b=e.target.closest && e.target.closest('#nowSky [data-prev], #nowSky [data-si]'); if(!b) return;
     if(b.dataset.si!=null){ if(!(PREV && PREV.drag)) openAid(+b.dataset.si); return; }

@@ -1642,14 +1642,14 @@ table.an tr:last-child td{border-bottom:0}
   --bg:#EEF1F5; --bg-2:#E4E8EE; --card:#FFFFFF; --card-2:#FFFFFF; --sunken:#EDF0F5;
   --fill:rgba(22,29,58,.05); --fill-2:rgba(22,29,58,.09);
   --hair:rgba(22,29,58,.09); --hair-2:rgba(22,29,58,.20);
-  --text:#161D3A; --text-2:#4A5271; --text-3:#666E8C;
-  --ink:#161D3A; --on-ink:#FFFFFF;
-  --signal:#FFB81C; --signal-ink:#8A5800; --signal-tint:#FFF1CC; --on-signal:#2B1C00;
+  --text:#1E2645; --text-2:#545C7A; --text-3:#6E7593;
+  --ink:#1E2645; --on-ink:#FFFFFF;
+  --signal:#F4B13F; --signal-ink:#875A12; --signal-tint:#FCF0D6; --on-signal:#2B1C00;
   --ok:#18795A; --ok-tint:#DDF1E8;
   --green:#161D3A; --green-lo:#0E1430; --green-hi:#2B3566;
   --hero-hi:#232C5C; --hero:#161D3A; --hero-lo:#0E1430;
   --green-ink:#2A3470; --green-tint:#E3E7F3; --green-tint2:#D5DBEC;
-  --gold:#8A5800; --gold-tint:#FFF1CC; --gold-solid:#FFB81C;
+  --gold:#875A12; --gold-tint:#FCF0D6; --gold-solid:#F4B13F;
   --red:#C8322F; --red-tint:#FBE4E2; --night:#D5DAE8;
   --r-xl:24px; --r-lg:20px; --r-md:14px; --r-sm:10px;
   --e0:none; --e1:0 1px 2px rgba(22,29,58,.04); --e2:0 6px 20px -8px rgba(22,29,58,.14); --glow:none;
@@ -1675,7 +1675,7 @@ table.an tr:last-child td{border-bottom:0}
   --e0:none; --e1:none; --e2:none; --glow:none; --e3:0 22px 60px -20px rgba(0,0,0,.8);
   --topo-ink:none;
 }
-body[data-sky=day]{--sky-ink:#14204A}
+body[data-sky=day]{--sky-ink:#1F2A50}
 
 /* ── ground and type ─────────────────────────────────────────────── */
 html{overflow-x:clip}
@@ -1805,15 +1805,15 @@ body.on-now .nav:not(.stuck) .sw i{background:color-mix(in srgb,var(--sky-ink) 2
   radial-gradient(1.6px 1.6px at 69% 9%,#fff 50%,transparent 51%),radial-gradient(1.1px 1.1px at 83% 38%,#fff 50%,transparent 51%),
   radial-gradient(1.3px 1.3px at 93% 21%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 35% 63%,#fff 50%,transparent 51%),
   radial-gradient(1.2px 1.2px at 76% 58%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 6% 55%,#fff 50%,transparent 51%),
-  linear-gradient(180deg,#080C2A 0,#131A4C calc(100% - 210px),#2A2B6A calc(100% - 90px),#40387A 100%)}
-.sky-l.dawn{background:linear-gradient(180deg,#232C6C 0,#46408A calc(100% - 230px),#C2648F calc(100% - 120px),#FFB58A calc(100% - 40px),#FFD9A8 100%)}
-.sky-l.day{background:linear-gradient(180deg,#8FC6F1 0,#B4DAF6 calc(100% - 200px),#DCEEF8 calc(100% - 60px),#EAF4F8 100%)}
-.sky-l.dusk{background:linear-gradient(180deg,#262A6A 0,#553F8C calc(100% - 230px),#D25B7E calc(100% - 115px),#FF9E66 calc(100% - 40px),#FFC98A 100%)}
+  linear-gradient(180deg,#0D1331 0,#172053 calc(100% - 210px),#2E3270 calc(100% - 90px),#463F80 100%)}
+.sky-l.dawn{background:linear-gradient(180deg,#2A3370 0,#4D4890 calc(100% - 230px),#BF7898 calc(100% - 120px),#F2B898 calc(100% - 40px),#F8DCBC 100%)}
+.sky-l.day{background:linear-gradient(180deg,#A3C9E8 0,#BDD8EE calc(100% - 200px),#DAE8F2 calc(100% - 60px),#E7EFF5 100%)}
+.sky-l.dusk{background:linear-gradient(180deg,#2C306E 0,#5A4790 calc(100% - 230px),#C56E8C calc(100% - 115px),#EDA67E calc(100% - 40px),#F5CFA2 100%)}
 .sky-disc{position:absolute;z-index:1;left:var(--x,80%);top:calc((100% - 150px) - var(--s,1) * (100% - 300px));width:46px;height:46px;margin:-23px 0 0 -23px;
   border-radius:50%;transition:background .8s;transform:translate3d(0,var(--py,0px),0)}
 .sky.sun .sky-disc{background:#FFF4C7;box-shadow:0 0 0 14px rgba(255,244,199,.22),0 0 60px 20px rgba(255,236,170,.45)}
 .sky.moon .sky-disc{width:30px;height:30px;margin:-15px 0 0 -15px;background:#E9ECFF;box-shadow:inset -7px -3px 0 #C3C9EE,0 0 34px 6px rgba(200,208,255,.28)}
-.sky-in{position:relative;z-index:3;padding:calc(var(--navh) + 14px) max(18px,calc(50vw - 334px)) 0;min-height:calc(var(--navh) + 190px)}
+.sky-in{position:relative;z-index:3;padding:calc(var(--navh) + 14px) max(18px,calc(var(--vw,100vw)/2 - 334px)) 0;min-height:calc(var(--navh) + 190px)}
 .sky-k{margin:0;font-size:14.5px;font-weight:600;opacity:.84}
 .sky-place{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.08;margin:6px 0 0;color:inherit;padding-right:64px}
 .sky-eta{display:flex;align-items:baseline;gap:6px;margin:4px 0 0 -3px;font-family:var(--font-display)}
@@ -1826,9 +1826,9 @@ body.on-now .nav:not(.stuck) .sw i{background:color-mix(in srgb,var(--sky-ink) 2
 .sky-ridge{position:relative;z-index:2;height:168px;margin-top:-6px}
 .sky-ridge svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .sky-ridge svg *{vector-effect:non-scaling-stroke}
-.sky-ridge .far{fill:var(--sky-ink);opacity:.10}
+.sky-ridge .far{fill:var(--sky-ink);opacity:.075}
 .sky-ridge .gnd{fill:var(--bg)}
-.sky-ridge .todo{fill:none;stroke:var(--text);stroke-width:1.5;opacity:.22}
+.sky-ridge .todo{fill:none;stroke:var(--text);stroke-width:1.5;opacity:.2}
 .sky-ridge .done{fill:none;stroke:var(--signal);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
 .sky-ridge .band{fill:none;stroke:var(--signal);stroke-width:12;stroke-linecap:round;opacity:.38}
 .sky-lamp{position:absolute;z-index:3;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#FFE08A;border:3px solid #fff;
@@ -1840,8 +1840,21 @@ body.can-prev #nowSky .sky-ridge{cursor:ew-resize}
 .sky-axis{position:relative;z-index:1;height:64px;background:var(--bg)}
 .sky-mk{position:absolute;left:0;right:0;top:0;height:calc(100% + 64px);z-index:3;pointer-events:none}
 .mk-dot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.mk-dot::before{content:"";position:absolute;left:8px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 2px var(--text);transition:background .3s,box-shadow .3s,transform .3s cubic-bezier(.32,.72,0,1)}
-.mk-dot.c::before,.mk-dot.end::before{background:var(--text)}
+.mk-dot::before{content:"";position:absolute;left:8px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 2px var(--text-2);transition:background .3s,box-shadow .3s,transform .3s cubic-bezier(.32,.72,0,1)}
+.mk-dot.c::before{background:var(--text-2)}
+.mk-dot.end::before{left:10px;top:10px;width:6px;height:6px;background:var(--text-2);box-shadow:none}
+.mk-dot .flag{position:absolute;left:9px;top:-11px;width:20px;height:24px;overflow:visible;transition:transform .35s cubic-bezier(.32,.72,0,1);transform-origin:4px 24px}
+.mk-dot .pole{stroke:var(--text-2);stroke-width:1.8;stroke-linecap:round;fill:none}
+.mk-dot .cloth,.mk-dot .chk-b{fill:var(--text-2);transition:fill .3s}
+.mk-dot .chk-w{fill:var(--bg)}
+.mk-dot.st .cloth{animation:flagWave 3.2s ease-in-out infinite;transform-origin:5px 7.7px}
+@keyframes flagWave{0%,100%{transform:skewY(0) scaleX(1)}50%{transform:skewY(-4deg) scaleX(.92)}}
+.mk-dot.end:hover .flag,.mk-dot.end:active .flag{transform:scale(1.15)}
+.mk-dot.fin .flag{transform:scaleX(-1)}
+.mk-dot.fin:hover .flag,.mk-dot.fin:active .flag{transform:scale(-1.15,1.15)}
+.mk-dot.past .cloth,.mk-dot.past .chk-b{fill:var(--signal)}
+.mk-dot.past.end::before{background:var(--signal);box-shadow:none;transform:none}
+@media (prefers-reduced-motion:reduce){ .mk-dot.st .cloth{animation:none} }
 .mk-dot.past::before{background:var(--signal);box-shadow:0 0 0 2px var(--signal),0 0 12px 2px var(--glow,rgba(255,200,80,.5));transform:scale(1.2)}
 .mk-dot:active::before{transform:scale(1.35)}
 .mk-dot.tgt::before{background:var(--sky-ink);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--text);transform:scale(1.15)}
@@ -1849,7 +1862,7 @@ body.can-prev #nowSky .sky-ridge{cursor:ew-resize}
 @keyframes mkPulse{from{transform:scale(.6);opacity:.8}to{transform:scale(1.7);opacity:0}}
 .mk-lab.tgt{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
 @media (prefers-reduced-motion:reduce){ .mk-dot.tgt::after{animation:none;opacity:.5} }
-.mk-stem{position:absolute;width:0;border-left:1px dashed color-mix(in srgb,var(--text) 32%,transparent);pointer-events:none}
+.mk-stem{position:absolute;width:0;border-left:1px dashed color-mix(in srgb,var(--text) 26%,transparent);pointer-events:none}
 .mk-stem.short{opacity:.5}
 .mk-lab{position:absolute;pointer-events:auto;background:none;border:0;padding:0;margin:0;text-align:center;font:inherit;font-size:12px;font-weight:700;letter-spacing:-.01em;color:var(--text);white-space:nowrap;line-height:1.15;cursor:pointer;transition:color .3s}
 .mk-lab.al{text-align:left} .mk-lab.ar{text-align:right}
@@ -1885,7 +1898,7 @@ body[data-sky=day] .sky-pin em{color:#fff}
    ═══════════════════════════════════════════════════════════════════ */
 #n-now.on>*,#n-now.on #nowBody>*{animation:none}
 /* overshoots the top by 60px so a late-measured header can never leave a strip of page showing */
-#nowSky{margin:calc(-74px - var(--navh)) calc(50% - 50vw) 0}
+#nowSky{margin:calc(-74px - var(--navh)) calc(50% - var(--vw,100vw)/2) 0}
 #nowSky .sky-in{padding-top:calc(var(--navh) + 74px)}
 #nowBody>section{margin-bottom:14px}
 .nw-where{font-size:14.5px;line-height:1.45;color:var(--text-2);margin:2px 2px 14px}
@@ -8368,14 +8381,27 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
     return { ph:ph, sun:up, p:Math.max(0,Math.min(1,p)) };
   }
   var SKYG=null;
+  /* The course is inset from the screen edges by SKY_PAD on each side, so the
+     start and finish are never under the edge of the window; a flat lead-in
+     and lead-out carry the line to the edges, like the road into town. */
+  var SKY_PAD=0.04;
+  function skyF(mi){ return SKY_PAD+(1-2*SKY_PAD)*Math.max(0,Math.min(COURSE_MI,mi))/COURSE_MI; }
+  function skyMi(f){ return Math.max(0,Math.min(COURSE_MI,(f-SKY_PAD)/(1-2*SKY_PAD)*COURSE_MI)); }
+  /* the sky is full-bleed, but 100vw includes a desktop scrollbar; size it to what is visible */
+  function skyVW(){ var de=document.documentElement, v=de.clientWidth+'px';
+    if(de.style.getPropertyValue('--vw')!==v) de.style.setProperty('--vw', v); }
+  skyVW(); window.addEventListener('resize', skyVW);
+  /* a scrollbar appearing changes the visible width without a resize event */
+  if(window.ResizeObserver) new ResizeObserver(skyVW).observe(document.documentElement);
   function skyGeom(){
     if(SKYG) return SKYG;
     var lo=1e9, hi=-1e9, i; for(i=0;i<PROFILE.length;i++){ lo=Math.min(lo,PROFILE[i][1]); hi=Math.max(hi,PROFILE[i][1]); }
     var W=1000, H=300, top=64, base=232, stepN=Math.max(1,Math.floor(PROFILE.length/420)), pts=[];
-    function X(mi){ return mi/COURSE_MI*W; }
+    function X(mi){ return skyF(mi)*W; }
     function Y(ft){ return base-(ft-lo)/(hi-lo)*(base-top); }
     for(i=0;i<PROFILE.length;i+=stepN) pts.push([X(PROFILE[i][0]), Y(PROFILE[i][1])]);
     var lp=PROFILE[PROFILE.length-1]; pts.push([X(lp[0]), Y(lp[1])]);
+    pts.unshift([0, Y(PROFILE[0][1])]); pts.push([W, Y(lp[1])]);
     function path(P){ return 'M'+P.map(function(p){ return p[0].toFixed(1)+' '+p[1].toFixed(1); }).join('L'); }
     var line=path(pts);
     /* a second range behind: the same mountains seen from the other side */
@@ -8402,19 +8428,22 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
      point. Labels take two rows; when neither row has room the dot stays
      and the label goes, ends and crew stops first in the queue. Tapping a
      dot or label opens that station's sheet. */
+  var SKY_FLAG_ST='<svg class="flag" viewBox="0 0 20 24"><path class="pole" d="M4 2.5V24"/><path class="cloth" d="M5 3.5l12 4.2L5 12z"/></svg>',
+      SKY_FLAG_FIN='<svg class="flag" viewBox="0 0 20 24"><path class="pole" d="M4 2.5V24"/><rect class="chk-b" x="5" y="3" width="12" height="9" rx=".6"/>'+
+        '<path class="chk-w" d="M5 3h4v3H5zM13 3h4v3h-4zM9 6h4v3H9zM5 9h4v3H5zM13 9h4v3h-4z"/></svg>';
   function skyMarks(el){
     var g=skyGeom(), ridge=el.querySelector('.sky-ridge'), html='', hi=0, i;
     for(i=1;i<PROFILE.length;i++) if(PROFILE[i][1]>PROFILE[hi][1]) hi=i;
     STATIONS.forEach(function(s,i){
       var crew=s.crew===1?'crew':s.crew===2?'crew on foot':s.crew===3?'drop-off':'', bits=[s.mi.toFixed(1)];
       if(crew) bits.push('<em>'+crew+'</em>'); if(s.bag) bits.push('bag');
-      var k=(s.crew===1?' c':'')+(i===0||i===STATIONS.length-1?' end':'');
+      var last=i===STATIONS.length-1, k=(s.crew===1?' c':'')+(i===0?' end st':last?' end fin':'');
       html+='<i class="mk-stem" data-k="'+i+'"></i>'+
-        '<button class="mk-dot'+k+'" data-si="'+i+'" aria-label="'+esc(s.name)+', mile '+s.mi.toFixed(1)+'"></button>'+
+        '<button class="mk-dot'+k+'" data-si="'+i+'" aria-label="'+esc(s.name)+', mile '+s.mi.toFixed(1)+'">'+(i===0?SKY_FLAG_ST:last?SKY_FLAG_FIN:'')+'</button>'+
         '<button class="mk-lab'+k+'" data-si="'+i+'" tabindex="-1">'+esc(s.name.replace(/\s+—.*$/,''))+'<small>'+bits.join(' · ')+'</small></button>';
     });
     var hp=PROFILE[hi];
-    html+='<span class="mk-hi" style="left:'+(hp[0]/COURSE_MI*100).toFixed(2)+'%;top:'+(g.Y(hp[1])/g.H*100).toFixed(2)+'%"><b>'+ft(hp[1])+' ft</b></span>';
+    html+='<span class="mk-hi" style="left:'+(skyF(hp[0])*100).toFixed(2)+'%;top:'+(g.Y(hp[1])/g.H*100).toFixed(2)+'%"><b>'+ft(hp[1])+' ft</b></span>';
     var box=document.createElement('div'); box.className='sky-mk'; box.innerHTML=html; ridge.appendChild(box);
     var ax=document.createElement('div'); ax.className='sky-axis'; el.appendChild(ax);
     el.__mk={ box:box, w:0,
@@ -8431,7 +8460,7 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
       function pr(i){ var s=STATIONS[i]; return (i===0||i===N-1)?0 : s.crew===1?1 : (s.crew||s.bag)?2 : 3; }
       return pr(a)-pr(b) || a-b; });
     order.forEach(function(i){
-      var s=STATIONS[i], x=s.mi/COURSE_MI*W, yd=g.Y(elevAt(Math.min(s.mi,COURSE_MI-0.01)))/g.H*rh;
+      var s=STATIONS[i], x=skyF(s.mi)*W, yd=g.Y(elevAt(Math.min(s.mi,COURSE_MI-0.01)))/g.H*rh;
       var d=K.dots[i], lab=K.labs[i], st=K.stems[i];
       var xd=Math.max(7,Math.min(W-7,x));
       d.style.left=xd.toFixed(1)+'px'; d.style.top=yd.toFixed(1)+'px';
@@ -8469,7 +8498,7 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
     rd.setAttribute('width', T.has ? g.X(Math.max(0,D)).toFixed(1) : 0);
     if(!lamp.hidden){
       var d=Math.max(0,Math.min(COURSE_MI,D));
-      lamp.style.left=(d/COURSE_MI*100).toFixed(3)+'%';
+      lamp.style.left=(skyF(d)*100).toFixed(3)+'%';
       lamp.style.top=(g.Y(elevAt(d))/g.H*100).toFixed(3)+'%';
     }
     if(el.__mk){ var lit=T.has?D+0.05:-1;
@@ -8502,7 +8531,7 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
     b.innerHTML=out;
   }
   function skyPaint(el, m, parts){
-    if(!el) return; skyBuild(el);
+    if(!el) return; skyVW(); skyBuild(el);
     var g=skyGeom(), s=skyAt(m), cls='sky sky-'+s.ph+(s.sun?' sun':' moon');
     if(el.className!==cls) el.className=cls;
     if(document.body.dataset.sky!==s.ph) document.body.dataset.sky=s.ph;
@@ -8534,7 +8563,7 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
       el.__mk.labs.forEach(function(lb,i){ lb.classList.toggle('tgt', i===ti); });
       t=null; }
     pin.hidden=!t;
-    if(t){ var ts=STATIONS[t.si], f=ts.mi/COURSE_MI;
+    if(t){ var ts=STATIONS[t.si], f=skyF(ts.mi);
       pin.style.left=(Math.max(1.5,Math.min(98.5,f*100))).toFixed(2)+'%'; pin.style.top=(g.Y(elevAt(Math.min(ts.mi,COURSE_MI-0.05)))/g.H*100).toFixed(2)+'%';
       pin.className='sky-pin'+(f>0.66?' r':'');
       var nm=shortName(ts); if(pin.firstChild.textContent!==nm){ pin.firstChild.textContent=nm; if(!first&&!SKY_RM.matches){ pin.classList.remove('pin-in'); void pin.offsetWidth; pin.classList.add('pin-in'); } } }
@@ -8820,7 +8849,7 @@ if(typeof module!=='undefined') module.exports={ xlsxBuild:xlsxBuild };
     prevRender(); requestAnimationFrame(prevStep);
   }
   function prevPlay(){ PREV=PREV||{ mi:0 }; if(PREV.mi>=COURSE_MI-0.01) PREV.mi=0; PREV.play=true; PREV.last=0; PREV.rt=0; renderNow(); requestAnimationFrame(prevStep); }
-  function prevMiAt(e, ridge){ var r=ridge.getBoundingClientRect(); return Math.max(0,Math.min(COURSE_MI,(e.clientX-r.left)/r.width*COURSE_MI)); }
+  function prevMiAt(e, ridge){ var r=ridge.getBoundingClientRect(); return skyMi((e.clientX-r.left)/r.width); }
   document.addEventListener('click', function(e){
     var b=e.target.closest && e.target.closest('#nowSky [data-prev], #nowSky [data-si]'); if(!b) return;
     if(b.dataset.si!=null){ if(!(PREV && PREV.drag)) openAid(+b.dataset.si); return; }
